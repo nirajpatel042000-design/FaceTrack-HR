@@ -1,28 +1,116 @@
-from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
-from flask_login import LoginManager
-from flask_migrate import Migrate
+from flask import Flask, redirect, url_for
 
-db = SQLAlchemy()
-migrate = Migrate()
-login_manager = LoginManager()
+from app.extensions import db, migrate, login_manager
 
 
 def create_app():
+
     app = Flask(__name__)
+
     app.config.from_object("config.Config")
 
+
+    # =========================
+    # Initialize Extensions
+    # =========================
+
     db.init_app(app)
+
     migrate.init_app(app, db)
+
     login_manager.init_app(app)
 
     login_manager.login_view = "auth.login"
 
-    # Import all models
-    from app.models import Admin, Employee, Attendance, Department, Leave
+
+    # =========================
+    # Import Models
+    # =========================
+
+    from app.models import (
+        Admin,
+        Employee,
+        Attendance,
+        Leave
+    )
+
+
+    # =========================
+    # User Loader
+    # =========================
+
+    @login_manager.user_loader
+    def load_user(user_id):
+
+        admin = Admin.query.get(int(user_id))
+
+        if admin:
+            return admin
+
+        return Employee.query.get(int(user_id))
+
+
+    # =========================
+    # Import Blueprints
+    # =========================
+
+    from app.auth import auth
+
+    from app.dashboard import dashboard
+
+    from app.employee import employee
+
+    from app.attendance import attendance
+
+    from app.leave import leave
+
+
+    # =========================
+    # Register Blueprints
+    # =========================
+
+    app.register_blueprint(
+        auth,
+        url_prefix="/auth"
+    )
+
+
+    app.register_blueprint(
+        dashboard,
+        url_prefix="/dashboard"
+    )
+
+
+    app.register_blueprint(
+        employee,
+        url_prefix="/employee"
+    )
+
+
+    app.register_blueprint(
+        attendance,
+        url_prefix="/attendance"
+    )
+
+
+    app.register_blueprint(
+        leave,
+        url_prefix="/leave"
+    )
+
+
+    # =========================
+    # Home Route
+    # =========================
 
     @app.route("/")
     def home():
-        return "<h1>FaceTrack HR is Running 🚀</h1>"
+
+        return redirect(
+            url_for(
+                "dashboard.index"
+            )
+        )
+
 
     return app

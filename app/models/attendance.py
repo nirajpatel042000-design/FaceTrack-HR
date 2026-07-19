@@ -1,12 +1,16 @@
 from datetime import datetime
 
-from app import db
+from app.extensions import db
 
 
 class Attendance(db.Model):
+
     __tablename__ = "attendance"
 
-    id = db.Column(db.Integer, primary_key=True)
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
 
     employee_id = db.Column(
         db.Integer,
@@ -19,21 +23,31 @@ class Attendance(db.Model):
         nullable=False
     )
 
-    check_in = db.Column(db.DateTime)
+    check_in = db.Column(
+        db.DateTime,
+        nullable=True
+    )
 
-    check_out = db.Column(db.DateTime)
+    check_out = db.Column(
+        db.DateTime,
+        nullable=True
+    )
 
-    working_hours = db.Column(db.Float)
+    working_hours = db.Column(
+        db.Float,
+        nullable=True
+    )
 
     status = db.Column(
         db.String(20),
         default="Present"
     )
 
-    created_at = db.Column(
-        db.DateTime,
-        default=datetime.utcnow
+    employee = db.relationship(
+        "Employee",
+        back_populates="attendance_records"
     )
 
     def __repr__(self):
+
         return f"<Attendance {self.employee_id}>"

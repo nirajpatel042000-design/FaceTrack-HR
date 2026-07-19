@@ -1,0 +1,179 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<h2 class="mb-4">Dashboard</h2>
+
+
+<!-- STATISTICS CARDS -->
+
+<div class="row g-4">
+
+
+    <!-- TOTAL EMPLOYEES -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="text-muted">
+                    Total Employees
+                </h6>
+
+                <h2>
+                    {{ total_employees }}
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- PRESENT TODAY -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="text-muted">
+                    Present Today
+                </h6>
+
+                <h2 class="text-success">
+                    {{ present_today }}
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- CURRENTLY WORKING -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="text-muted">
+                    Currently Working
+                </h6>
+
+                <h2 class="text-warning">
+                    {{ currently_working }}
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- CHECKED OUT -->
+
+    <div class="col-md-3">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="text-muted">
+                    Checked Out
+                </h6>
+
+                <h2 class="text-info">
+                    {{ checked_out_today }}
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- SECONDARY STATISTICS -->
+
+<div class="row g-4 mt-2">
+
+
+    <div class="col-md-6">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="text-muted">
+                    Total Departments
+                </h6>
+
+                <h2>
+                    {{ total_departments }}
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <div class="col-md-6">
+
+        <div class="card shadow-sm border-0">
+
+            <div class="card-body">
+
+                <h6 class="text-muted">
+                    Leave Requests
+                </h6>
+
+                <h2>
+                    {{ pending_leave }}
+                </h2>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ATTENDANCE ANALYTICS -->
+
+<div class="card mt-4 shadow-sm">
+
+    <div class="card-header">
+
+        Attendance Analytics
+
+    </div>
+
+    <div class="card-body">
+
+        <canvas id="attendanceChart"
+                data-attendance='{{ attendance_chart | tojson }}'>
+
+        </canvas>
+
+    </div>
+
+</div>
+
+{% endblock %}

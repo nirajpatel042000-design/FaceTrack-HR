@@ -1,0 +1,265 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Daily Attendance{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+
+            <h2>Daily Attendance</h2>
+
+            <p class="text-muted mb-0">
+
+                Attendance for
+                {{ current_date.strftime('%d-%m-%Y') }}
+
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- Flash Messages -->
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+
+        {% if messages %}
+
+            {% for category, message in messages %}
+
+                <div class="alert alert-{{ category }} alert-dismissible fade show">
+
+                    {{ message }}
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="alert">
+
+                    </button>
+
+                </div>
+
+            {% endfor %}
+
+        {% endif %}
+
+    {% endwith %}
+
+
+    <!-- EMPLOYEE TABLE -->
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            <div class="table-responsive">
+
+                <table class="table table-hover align-middle">
+
+                    <thead class="table-dark">
+
+                        <tr>
+
+                            <th>Employee Code</th>
+                            <th>Employee Name</th>
+                            <th>Check In</th>
+                            <th>Check Out</th>
+                            <th>Working Hours</th>
+                            <th>Status</th>
+                            <th>Action</th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                    {% for employee in employees %}
+
+                        {% set record = attendance_map.get(employee.id) %}
+
+                        <tr>
+
+                            <td>
+                                {{ employee.employee_code }}
+                            </td>
+
+                            <td>
+                                <strong>
+                                    {{ employee.full_name }}
+                                </strong>
+                            </td>
+
+                            <td>
+
+                                {% if record and record.check_in %}
+
+                                    <span class="text-success">
+
+                                        <i class="bi bi-box-arrow-in-right"></i>
+
+                                        {{ record.check_in.strftime('%H:%M:%S') }}
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="text-muted">
+                                        Not Checked In
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if record and record.check_out %}
+
+                                    <span class="text-danger">
+
+                                        <i class="bi bi-box-arrow-right"></i>
+
+                                        {{ record.check_out.strftime('%H:%M:%S') }}
+
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="text-muted">
+                                        Not Checked Out
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if record and record.working_hours %}
+
+                                    {{ "%.2f"|format(record.working_hours) }}
+                                    hours
+
+                                {% else %}
+
+                                    -
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if record and record.check_out %}
+
+                                    <span class="badge bg-secondary">
+                                        Completed
+                                    </span>
+
+                                {% elif record and record.check_in %}
+
+                                    <span class="badge bg-success">
+                                        Working
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="badge bg-warning text-dark">
+                                        Not Checked In
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+                            <td>
+
+                                {% if not record %}
+
+                                    <form method="POST"
+                                          action="{{ url_for(
+                                              'attendance.check_in',
+                                              employee_id=employee.id
+                                          ) }}">
+
+                                        <button type="submit"
+                                                class="btn btn-success btn-sm"
+                                                onclick="return confirm('Are you sure you want to check in this employee?');">
+
+                                            <i class="bi bi-box-arrow-in-right"></i>
+
+                                            Check In
+
+                                        </button>
+
+                                    </form>
+
+                                {% elif not record.check_out %}
+
+                                    <form method="POST"
+                                          action="{{ url_for(
+                                              'attendance.check_out',
+                                              employee_id=employee.id
+                                          ) }}">
+
+                                        <button type="submit"
+                                                class="btn btn-danger btn-sm"
+                                                onclick="return confirm('Are you sure you want to check out this employee?');">
+
+                                            <i class="bi bi-box-arrow-right"></i>
+
+                                            Check Out
+
+                                        </button>
+
+                                    </form>
+
+                                {% else %}
+
+                                    <button class="btn btn-secondary btn-sm"
+                                            disabled>
+
+                                        Completed
+
+                                    </button>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+
+                            <td colspan="7"
+                                class="text-center text-muted py-4">
+
+                                No employees found.
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
