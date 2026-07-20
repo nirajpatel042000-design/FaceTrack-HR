@@ -1,5 +1,5 @@
 from flask import render_template
-from flask_login import login_required
+from flask_login import login_required, current_user
 
 from app.dashboard import dashboard
 from app.dashboard.services import DashboardService
@@ -9,7 +9,9 @@ from app.dashboard.services import DashboardService
 @login_required
 def index():
 
-    stats = DashboardService.statistics()
+    stats = DashboardService.statistics(
+        current_user
+    )
 
     return render_template(
         "dashboard/index.html",

@@ -13,45 +13,75 @@ from flask_login import (
 
 from app.auth import auth
 from app.auth.forms import LoginForm
-from app.auth.services import authenticate_admin
+from app.auth.services import authenticate_user
 
 
-@auth.route("/login", methods=["GET", "POST"])
+@auth.route(
+    "/login",
+    methods=["GET", "POST"]
+)
 def login():
 
     form = LoginForm()
 
+
     if form.validate_on_submit():
 
-        admin = authenticate_admin(
+        user = authenticate_user(
+
             form.username.data,
+
             form.password.data
+
         )
 
-        if admin:
+
+        if user:
 
             login_user(
-                admin,
+
+                user,
+
                 remember=form.remember.data
+
             )
+
 
             flash(
+
                 "Login Successful",
+
                 "success"
+
             )
+
 
             return redirect(
-                url_for("dashboard.index")
+
+                url_for(
+
+                    "dashboard.index"
+
+                )
+
             )
 
+
         flash(
+
             "Invalid Username or Password",
+
             "danger"
+
         )
 
+
     return render_template(
+
         "auth/login.html",
+
         form=form
+
     )
 
 
@@ -61,11 +91,22 @@ def logout():
 
     logout_user()
 
+
     flash(
+
         "Logged Out Successfully",
+
         "success"
+
     )
 
+
     return redirect(
-        url_for("auth.login")
+
+        url_for(
+
+            "auth.login"
+
+        )
+
     )

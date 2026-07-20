@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import date
 
 from app.models import (
     Employee,
@@ -11,63 +11,136 @@ from app.models import (
 class DashboardService:
 
     @staticmethod
-    def statistics():
+    def statistics(current_user):
 
         today = date.today()
 
-        today_query = Attendance.query.filter(
-            Attendance.attendance_date == today
+        is_admin = (
+
+            hasattr(current_user, "role")
+
+            and current_user.role == "admin"
+
         )
 
-        attendance_chart = []
 
-        for i in range(6, -1, -1):
+        if is_admin:
 
-            current_date = today - timedelta(days=i)
+            today_query = Attendance.query.filter(
 
-            attendance_count = Attendance.query.filter(
-                Attendance.attendance_date == current_date
-            ).count()
+                Attendance.attendance_date == today
 
-            attendance_chart.append({
+            )
 
-                "date": current_date.strftime("%d-%m"),
+            return {
 
-                "count": attendance_count
+                "total_employees":
+                    Employee.query.count(),
 
-            })
+                "today_attendance":
+                    today_query.count(),
+
+                "present_today":
+                    today_query.filter(
+
+                        Attendance.status == "Present"
+
+                    ).count(),
+
+                "currently_working":
+                    today_query.filter(
+
+                        Attendance.check_in.isnot(None),
+
+                        Attendance.check_out.is_(None)
+
+                    ).count(),
+
+                "checked_out_today":
+                    today_query.filter(
+
+                        Attendance.check_out.isnot(None)
+
+                    ).count(),
+
+                "total_departments":
+                    Department.query.count(),
+
+                "pending_leave":
+                    Leave.query.filter(
+
+                        Leave.status == "Pending"
+
+                    ).count(),
+
+                "current_attendance":
+                    None
+
+            }
+
+
+        current_attendance = Attendance.query.filter_by(
+
+            employee_id=current_user.id,
+
+            attendance_date=today
+
+        ).first()
+
+
+        employee_leave_count = Leave.query.filter(
+
+            Leave.employee_id == current_user.id
+
+        ).count()
+
 
         return {
 
             "total_employees":
-                Employee.query.count(),
+                None,
 
             "today_attendance":
-                today_query.count(),
+
+                1 if current_attendance else 0,
 
             "present_today":
-                today_query.filter(
-                    Attendance.status == "Present"
-                ).count(),
+
+                1 if current_attendance else 0,
 
             "currently_working":
-                today_query.filter(
-                    Attendance.check_in.isnot(None),
-                    Attendance.check_out.is_(None)
-                ).count(),
+
+                1 if (
+
+                    current_attendance
+
+                    and current_attendance.check_in
+
+                    and not current_attendance.check_out
+
+                )
+
+                else 0,
 
             "checked_out_today":
-                today_query.filter(
-                    Attendance.check_out.isnot(None)
-                ).count(),
+
+                1 if (
+
+                    current_attendance
+
+                    and current_attendance.check_out
+
+                )
+
+                else 0,
 
             "total_departments":
-                Department.query.count(),
+                None,
 
             "pending_leave":
-                Leave.query.count(),
+                employee_leave_count,
 
-            "attendance_chart":
-                attendance_chart
+            "current_attendance":
+                current_attendance
 
         }

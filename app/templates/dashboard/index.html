@@ -4,175 +4,294 @@
 
 {% block content %}
 
-<h2 class="mb-4">Dashboard</h2>
+<div class="container-fluid">
+
+    <h2 class="mb-4">Dashboard</h2>
 
 
-<!-- STATISTICS CARDS -->
+    <!-- ========================= -->
+    <!-- EMPLOYEE DASHBOARD -->
+    <!-- ========================= -->
 
-<div class="row g-4">
+    {% if not current_user.role is defined %}
 
-
-    <!-- TOTAL EMPLOYEES -->
-
-    <div class="col-md-3">
-
-        <div class="card shadow-sm border-0">
+        <div class="card shadow-sm mb-4">
 
             <div class="card-body">
 
-                <h6 class="text-muted">
-                    Total Employees
-                </h6>
+                <h5 class="card-title">
+                    Today's Attendance
+                </h5>
 
-                <h2>
-                    {{ total_employees }}
-                </h2>
+
+                {% if not current_attendance %}
+
+                    <p class="text-muted">
+                        You have not checked in today.
+                    </p>
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('attendance.my_check_in') }}"
+                    >
+
+                        <button
+                            type="submit"
+                            class="btn btn-success"
+                        >
+
+                            Check In
+
+                        </button>
+
+                    </form>
+
+
+                {% elif not current_attendance.check_out %}
+
+                    <p class="text-success">
+
+                        Checked in at:
+                        {{ current_attendance.check_in }}
+
+                    </p>
+
+                    <form
+                        method="POST"
+                        action="{{ url_for('attendance.my_check_out') }}"
+                    >
+
+                        <button
+                            type="submit"
+                            class="btn btn-danger"
+                        >
+
+                            Check Out
+
+                        </button>
+
+                    </form>
+
+
+                {% else %}
+
+                    <p class="text-success">
+
+                        Attendance completed for today.
+
+                    </p>
+
+                    <p>
+
+                        Check In:
+                        {{ current_attendance.check_in }}
+
+                    </p>
+
+                    <p>
+
+                        Check Out:
+                        {{ current_attendance.check_out }}
+
+                    </p>
+
+                {% endif %}
 
             </div>
 
         </div>
 
-    </div>
+
+        <!-- EMPLOYEE SUMMARY -->
+
+        <div class="row g-4">
+
+            <div class="col-md-6">
+
+                <div class="card shadow-sm">
+
+                    <div class="card-body">
+
+                        <h6 class="text-muted">
+                            Today's Attendance
+                        </h6>
+
+                        <h2>
+                            {{ present_today }}
+                        </h2>
+
+                    </div>
+
+                </div>
+
+            </div>
 
 
-    <!-- PRESENT TODAY -->
+            <div class="col-md-6">
 
-    <div class="col-md-3">
+                <div class="card shadow-sm">
 
-        <div class="card shadow-sm border-0">
+                    <div class="card-body">
 
-            <div class="card-body">
+                        <h6 class="text-muted">
+                            My Leave Requests
+                        </h6>
 
-                <h6 class="text-muted">
-                    Present Today
-                </h6>
+                        <h2>
+                            {{ pending_leave }}
+                        </h2>
 
-                <h2 class="text-success">
-                    {{ present_today }}
-                </h2>
+                    </div>
+
+                </div>
 
             </div>
 
         </div>
 
-    </div>
+
+    <!-- ========================= -->
+    <!-- ADMIN DASHBOARD -->
+    <!-- ========================= -->
+
+    {% else %}
+
+        <div class="row g-4">
+
+            <div class="col-md-3">
+
+                <div class="card shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <h6 class="text-muted">
+                            Total Employees
+                        </h6>
+
+                        <h2>
+                            {{ total_employees }}
+                        </h2>
+
+                    </div>
+
+                </div>
+
+            </div>
 
 
-    <!-- CURRENTLY WORKING -->
+            <div class="col-md-3">
 
-    <div class="col-md-3">
+                <div class="card shadow-sm border-0">
 
-        <div class="card shadow-sm border-0">
+                    <div class="card-body">
 
-            <div class="card-body">
+                        <h6 class="text-muted">
+                            Present Today
+                        </h6>
 
-                <h6 class="text-muted">
-                    Currently Working
-                </h6>
+                        <h2 class="text-success">
+                            {{ present_today }}
+                        </h2>
 
-                <h2 class="text-warning">
-                    {{ currently_working }}
-                </h2>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-md-3">
+
+                <div class="card shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <h6 class="text-muted">
+                            Currently Working
+                        </h6>
+
+                        <h2 class="text-warning">
+                            {{ currently_working }}
+                        </h2>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-md-3">
+
+                <div class="card shadow-sm border-0">
+
+                    <div class="card-body">
+
+                        <h6 class="text-muted">
+                            Checked Out
+                        </h6>
+
+                        <h2 class="text-info">
+                            {{ checked_out_today }}
+                        </h2>
+
+                    </div>
+
+                </div>
 
             </div>
 
         </div>
 
-    </div>
+
+        <!-- SECONDARY STATISTICS -->
+
+        <div class="row g-4 mt-2">
+
+            <div class="col-md-6">
+
+                <div class="card shadow-sm">
+
+                    <div class="card-body">
+
+                        <h6 class="text-muted">
+                            Total Departments
+                        </h6>
+
+                        <h2>
+                            {{ total_departments }}
+                        </h2>
+
+                    </div>
+
+                </div>
+
+            </div>
 
 
-    <!-- CHECKED OUT -->
+            <div class="col-md-6">
 
-    <div class="col-md-3">
+                <div class="card shadow-sm">
 
-        <div class="card shadow-sm border-0">
+                    <div class="card-body">
 
-            <div class="card-body">
+                        <h6 class="text-muted">
+                            Pending Leave Requests
+                        </h6>
 
-                <h6 class="text-muted">
-                    Checked Out
-                </h6>
+                        <h2>
+                            {{ pending_leave }}
+                        </h2>
 
-                <h2 class="text-info">
-                    {{ checked_out_today }}
-                </h2>
+                    </div>
+
+                </div>
 
             </div>
 
         </div>
 
-    </div>
-
-</div>
-
-
-<!-- SECONDARY STATISTICS -->
-
-<div class="row g-4 mt-2">
-
-
-    <div class="col-md-6">
-
-        <div class="card shadow-sm border-0">
-
-            <div class="card-body">
-
-                <h6 class="text-muted">
-                    Total Departments
-                </h6>
-
-                <h2>
-                    {{ total_departments }}
-                </h2>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <div class="col-md-6">
-
-        <div class="card shadow-sm border-0">
-
-            <div class="card-body">
-
-                <h6 class="text-muted">
-                    Leave Requests
-                </h6>
-
-                <h2>
-                    {{ pending_leave }}
-                </h2>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-
-<!-- ATTENDANCE ANALYTICS -->
-
-<div class="card mt-4 shadow-sm">
-
-    <div class="card-header">
-
-        Attendance Analytics
-
-    </div>
-
-    <div class="card-body">
-
-        <canvas id="attendanceChart"
-                data-attendance='{{ attendance_chart | tojson }}'>
-
-        </canvas>
-
-    </div>
+    {% endif %}
 
 </div>
 

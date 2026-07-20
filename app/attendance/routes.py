@@ -8,11 +8,37 @@ from flask import (
     request
 )
 
-from flask_login import login_required
+from flask_login import (
+    login_required,
+    current_user
+)
 
 from app.attendance import attendance
 from app.extensions import db
 from app.models import Attendance, Employee
+
+
+def is_admin():
+
+    return (
+        hasattr(current_user, "role")
+        and current_user.role == "admin"
+    )
+
+
+def admin_required():
+
+    if not is_admin():
+
+        flash(
+            "Administrator access required.",
+            "danger"
+        )
+
+        return False
+
+    return True
+
 
 @attendance.route("/")
 @login_required
@@ -76,23 +102,14 @@ def list_attendance():
 
     return render_template(
         "attendance/list.html",
-
         records=pagination.items,
-
         pagination=pagination,
-
         employees=employees,
-
         selected_employee=employee_id,
-
         selected_date=attendance_date,
-
         total_records=total_records,
-
         present_count=present_count,
-
         checked_out_count=checked_out_count,
-
         currently_working=currently_working
     )
 
@@ -101,7 +118,15 @@ def list_attendance():
 @login_required
 def employees():
 
-    employees = Employee.query.all()
+    if not admin_required():
+
+        return redirect(
+            url_for("dashboard.index")
+        )
+
+    employees = Employee.query.order_by(
+        Employee.first_name
+    ).all()
 
     today = date.today()
 
@@ -129,7 +154,15 @@ def employees():
 @login_required
 def check_in(employee_id):
 
-    employee = Employee.query.get_or_404(employee_id)
+    if not admin_required():
+
+        return redirect(
+            url_for("dashboard.index")
+        )
+
+    employee = Employee.query.get_or_404(
+        employee_id
+    )
 
     today = date.today()
 
@@ -150,11 +183,11 @@ def check_in(employee_id):
         )
 
     record = Attendance(
-    employee_id=employee.id,
-    attendance_date=today,
-    check_in=datetime.now(),
-    status="Present"
-)
+        employee_id=employee.id,
+        attendance_date=today,
+        check_in=datetime.now(),
+        status="Present"
+    )
 
     db.session.add(record)
 
@@ -176,6 +209,12 @@ def check_in(employee_id):
 )
 @login_required
 def check_out(employee_id):
+
+    if not admin_required():
+
+        return redirect(
+            url_for("dashboard.index")
+        )
 
     employee = Employee.query.get_or_404(
         employee_id
@@ -210,7 +249,7 @@ def check_out(employee_id):
             url_for("attendance.employees")
         )
 
-    record.check_out = datetime.utcnow()
+    record.check_out = datetime.now()
 
     if record.check_in:
 
@@ -231,4 +270,110 @@ def check_out(employee_id):
 
     return redirect(
         url_for("attendance.employees")
+    )
+
+
+@attendance.route(
+    "/my-check-in",
+    methods=["POST"]
+)
+@login_required
+def my_check_in():
+
+    today = date.today()
+
+    existing_attendance = Attendance.query.filter_by(
+        employee_id=current_user.id,
+        attendance_date=today
+    ).first()
+
+    if existing_attendance:
+
+        flash(
+            "You have already checked in today.",
+            "warning"
+        )
+
+        return redirect(
+            url_for("dashboard.index")
+        )
+
+    record = Attendance(
+        employee_id=current_user.id,
+        attendance_date=today,
+        check_in=datetime.now(),
+        status="Present"
+    )
+
+    db.session.add(record)
+
+    db.session.commit()
+
+    flash(
+        "You checked in successfully.",
+        "success"
+    )
+
+    return redirect(
+        url_for("dashboard.index")
+    )
+
+
+@attendance.route(
+    "/my-check-out",
+    methods=["POST"]
+)
+@login_required
+def my_check_out():
+
+    today = date.today()
+
+    record = Attendance.query.filter_by(
+        employee_id=current_user.id,
+        attendance_date=today
+    ).first()
+
+    if not record:
+
+        flash(
+            "You have not checked in today.",
+            "warning"
+        )
+
+        return redirect(
+            url_for("dashboard.index")
+        )
+
+    if record.check_out:
+
+        flash(
+            "You have already checked out today.",
+            "warning"
+        )
+
+        return redirect(
+            url_for("dashboard.index")
+        )
+
+    record.check_out = datetime.now()
+
+    if record.check_in:
+
+        time_difference = (
+            record.check_out - record.check_in
+        )
+
+        record.working_hours = (
+            time_difference.total_seconds() / 3600
+        )
+
+    db.session.commit()
+
+    flash(
+        "You checked out successfully.",
+        "success"
+    )
+
+    return redirect(
+        url_for("dashboard.index")
     )

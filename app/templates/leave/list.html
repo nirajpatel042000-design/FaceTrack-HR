@@ -6,15 +6,27 @@
 
 <div class="container-fluid">
 
+    <!-- PAGE HEADER -->
+
     <div class="d-flex justify-content-between align-items-center mb-4">
+
         <h2>Leave Management</h2>
 
-        <a href="{{ url_for('leave.create_leave') }}"
-           class="btn btn-primary">
+        <a
+            href="{{ url_for('leave.create_leave') }}"
+            class="btn btn-primary"
+        >
+
             <i class="bi bi-plus-circle"></i>
+
             Apply Leave
+
         </a>
+
     </div>
+
+
+    <!-- LEAVE TABLE CARD -->
 
     <div class="card shadow-sm">
 
@@ -27,15 +39,29 @@
                 <table class="table table-hover align-middle">
 
                     <thead>
+
                         <tr>
+
                             <th>Employee</th>
+
                             <th>Leave Type</th>
+
                             <th>Start Date</th>
+
                             <th>End Date</th>
+
+                            <th>Days</th>
+
                             <th>Reason</th>
+
                             <th>Status</th>
+
+                            <th>Action</th>
+
                         </tr>
+
                     </thead>
+
 
                     <tbody>
 
@@ -43,71 +69,231 @@
 
                         <tr>
 
+                            <!-- EMPLOYEE -->
+
                             <td>
+
                                 {{ leave.employee.first_name }}
+
                                 {{ leave.employee.last_name }}
+
                             </td>
 
+
+                            <!-- LEAVE TYPE -->
+
                             <td>
+
                                 {{ leave.leave_type }}
+
                             </td>
 
+
+                            <!-- START DATE -->
+
                             <td>
+
                                 {{ leave.start_date }}
+
                             </td>
 
+
+                            <!-- END DATE -->
+
                             <td>
+
                                 {{ leave.end_date }}
+
                             </td>
 
+
+                            <!-- DAYS -->
+
                             <td>
+
+                                {{ (leave.end_date - leave.start_date).days + 1 }}
+
+                            </td>
+
+
+                            <!-- REASON -->
+
+                            <td>
+
                                 {{ leave.reason or "-" }}
+
                             </td>
+
+
+                            <!-- STATUS -->
 
                             <td>
 
-    {% if leave.status == "Pending" %}
+                                {% if leave.status == "Approved" %}
 
-        <form
-            method="POST"
-            action="{{ url_for('leave.approve_leave', leave_id=leave.id) }}"
-            style="display: inline;"
-        >
+                                    <span class="badge bg-success">
 
-            <button
-                type="submit"
-                class="btn btn-success btn-sm"
-            >
-                Approve
-            </button>
+                                        Approved
 
-        </form>
+                                    </span>
 
 
-        <form
-            method="POST"
-            action="{{ url_for('leave.reject_leave', leave_id=leave.id) }}"
-            style="display: inline;"
-        >
+                                {% elif leave.status == "Rejected" %}
 
-            <button
-                type="submit"
-                class="btn btn-danger btn-sm"
-            >
-                Reject
-            </button>
+                                    <span class="badge bg-danger">
 
-        </form>
+                                        Rejected
 
-    {% else %}
+                                    </span>
 
-        <span class="text-muted">
-            No Action
-        </span>
 
-    {% endif %}
+                                {% elif leave.status == "Cancelled" %}
 
-</td>
+                                    <span class="badge bg-secondary">
+
+                                        Cancelled
+
+                                    </span>
+
+
+                                {% else %}
+
+                                    <span class="badge bg-warning text-dark">
+
+                                        Pending
+
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- ACTIONS -->
+
+                            <td>
+
+                                <!-- VIEW BUTTON -->
+
+                                <a
+                                    href="{{ url_for(
+                                        'leave.leave_details',
+                                        leave_id=leave.id
+                                    ) }}"
+                                    class="btn btn-info btn-sm"
+                                >
+
+                                    View
+
+                                </a>
+
+
+                                <!-- ADMIN ACTIONS -->
+
+                                {% if current_user.role == "admin" %}
+
+
+                                    {% if leave.status == "Pending" %}
+
+
+                                        <!-- APPROVE -->
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'leave.approve_leave',
+                                                leave_id=leave.id
+                                            ) }}"
+                                            style="display: inline;"
+                                        >
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-success btn-sm"
+                                            >
+
+                                                Approve
+
+                                            </button>
+
+                                        </form>
+
+
+                                        <!-- REJECT -->
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'leave.reject_leave',
+                                                leave_id=leave.id
+                                            ) }}"
+                                            style="display: inline;"
+                                        >
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger btn-sm"
+                                            >
+
+                                                Reject
+
+                                            </button>
+
+                                        </form>
+
+
+                                    {% else %}
+
+                                        <span class="text-muted">
+
+                                            No Action
+
+                                        </span>
+
+                                    {% endif %}
+
+
+                                {% else %}
+
+
+                                    <!-- EMPLOYEE CANCEL -->
+
+                                    {% if leave.status == "Pending" %}
+
+                                        <form
+                                            method="POST"
+                                            action="{{ url_for(
+                                                'leave.cancel_leave',
+                                                leave_id=leave.id
+                                            ) }}"
+                                            style="display: inline;"
+                                        >
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-warning btn-sm"
+                                            >
+
+                                                Cancel
+
+                                            </button>
+
+                                        </form>
+
+                                    {% else %}
+
+                                        <span class="text-muted">
+
+                                            View Only
+
+                                        </span>
+
+                                    {% endif %}
+
+                                {% endif %}
+
+                            </td>
+
                         </tr>
 
                         {% endfor %}
@@ -118,21 +304,35 @@
 
             </div>
 
+
             {% else %}
+
+
+                <!-- NO LEAVE REQUESTS -->
 
                 <div class="text-center py-5">
 
                     <i class="bi bi-calendar-x fs-1 text-muted"></i>
 
+
                     <h5 class="mt-3">
+
                         No leave requests found
+
                     </h5>
 
-                    <p class="text-muted">
-                        No leave requests have been submitted yet.
-                    </p>
+
+                    <a
+                        href="{{ url_for('leave.create_leave') }}"
+                        class="btn btn-primary mt-2"
+                    >
+
+                        Apply for Leave
+
+                    </a>
 
                 </div>
+
 
             {% endif %}
 
