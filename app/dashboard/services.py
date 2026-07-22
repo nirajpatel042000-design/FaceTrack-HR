@@ -1,4 +1,5 @@
-from datetime import date
+import os
+from datetime import date, timedelta
 
 from app.models import (
     Employee,
@@ -9,6 +10,23 @@ from app.models import (
 
 
 class DashboardService:
+
+    @staticmethod
+    def get_face_profiles_count():
+        """Get total number of employees with face profiles."""
+        from app.face.services import DATASET_DIR
+        dataset_path = DATASET_DIR
+        if not os.path.exists(dataset_path):
+            return 0
+        employee_ids = set()
+        for f in os.listdir(dataset_path):
+            if f.endswith(".jpg") and "_" in f:
+                try:
+                    emp_id = int(f.split("_")[0])
+                    employee_ids.add(emp_id)
+                except (ValueError, IndexError):
+                    continue
+        return len(employee_ids)
 
     @staticmethod
     def statistics(current_user):
@@ -23,6 +41,8 @@ class DashboardService:
 
         )
 
+        face_profiles = DashboardService.get_face_profiles_count()
+
 
         if is_admin:
 
@@ -31,6 +51,17 @@ class DashboardService:
                 Attendance.attendance_date == today
 
             )
+
+            chart_data = []
+            for offset in range(29, -1, -1):
+                report_date = today - timedelta(days=offset)
+                chart_data.append({
+                    "date": report_date.strftime("%d %b"),
+                    "count": Attendance.query.filter(
+                        Attendance.attendance_date == report_date,
+                        Attendance.status.in_(["Present", "Late"])
+                    ).count()
+                })
 
             return {
 
@@ -46,6 +77,10 @@ class DashboardService:
                         Attendance.status == "Present"
 
                     ).count(),
+
+                "late_today": today_query.filter(Attendance.status == "Late").count(),
+
+                "absent_today": today_query.filter(Attendance.status == "Absent").count(),
 
                 "currently_working":
                     today_query.filter(
@@ -73,8 +108,13 @@ class DashboardService:
 
                     ).count(),
 
+                "face_profiles":
+                    face_profiles,
+
                 "current_attendance":
-                    None
+                    None,
+
+                "attendance_chart": chart_data
 
             }
 
@@ -90,7 +130,8 @@ class DashboardService:
 
         employee_leave_count = Leave.query.filter(
 
-            Leave.employee_id == current_user.id
+            Leave.employee_id == current_user.id,
+            Leave.status == "Pending"
 
         ).count()
 
@@ -140,7 +181,17 @@ class DashboardService:
             "pending_leave":
                 employee_leave_count,
 
+            "face_profiles":
+                face_profiles,
+
             "current_attendance":
-                current_attendance
+                current_attendance,
+
+            "late_today": 1 if current_attendance and current_attendance.status == "Late" else 0,
+
+            "absent_today": 1 if current_attendance and current_attendance.status == "Absent" else 0,
+
+            "attendance_chart": []
 
         }
+

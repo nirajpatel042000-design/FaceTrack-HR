@@ -1,4 +1,5 @@
 {% extends "layouts/base.html" %}
+{% import "macros.html" as m %}
 
 {% block title %}Apply Leave{% endblock %}
 
@@ -8,14 +9,12 @@
 
     <div class="d-flex justify-content-between align-items-center mb-4">
 
-        <h2>Apply for Leave</h2>
+        <div>
+            <h2><i class="bi bi-plus-circle"></i> Apply for Leave</h2>
+            <p class="text-muted mb-0">Submit a new leave request</p>
+        </div>
 
-        <a
-            href="{{ url_for('leave.list_leave') }}"
-            class="btn btn-secondary"
-        >
-            Back to Leave List
-        </a>
+        {{ m.btn_secondary('Back to Leave List', url_for('leave.list_leave')) }}
 
     </div>
 
@@ -28,65 +27,83 @@
                 method="POST"
                 action="{{ url_for('leave.create_leave') }}"
             >
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                <!-- LEAVE TYPE -->
+                <!-- LEAVE BALANCE -->
+
+                <h5 class="mb-3"><i class="bi bi-pie-chart"></i> Your Leave Balance</h5>
 
                 <div class="row mb-4">
 
-    {% for leave_type, data in balance.items() %}
+                    {% for leave_type, data in balance.items() %}
 
-        <div class="col-md-4 mb-3">
+                        <div class="col-md-4 mb-3">
 
-            <div class="card shadow-sm">
+                            <div class="card shadow-sm border-0 bg-light">
 
-                <div class="card-body">
+                                <div class="card-body text-center">
 
-                    <h6>
-                        {{ leave_type }}
-                    </h6>
+                                    <h6>{{ leave_type }}</h6>
 
-                    <h4 class="text-primary">
+                                    <h4 class="text-primary mb-0">
 
-                        {{ data.remaining }}
+                                        {{ data.remaining }}
 
-                        <small class="text-muted">
-                            days remaining
-                        </small>
+                                        <small class="text-muted fs-6">
+                                            days remaining
+                                        </small>
 
-                    </h4>
+                                    </h4>
 
-                    <small class="text-muted">
+                                    <small class="text-muted">
 
-                        Used:
+                                        Used: {{ data.used }} / {{ data.total }}
 
-                        {{ data.used }}
+                                    </small>
 
-                        /
+                                </div>
 
-                        {{ data.total }}
+                            </div>
 
-                    </small>
+                        </div>
+
+                    {% endfor %}
 
                 </div>
 
-            </div>
+                <hr>
 
-        </div>
+                <!-- LEAVE TYPE -->
 
-    {% endfor %}
+                <div class="mb-3">
 
-</div>
+                    <label for="leave_type" class="form-label">
+                        <i class="bi bi-tag"></i> Leave Type
+                    </label>
+
+                    <select name="leave_type" id="leave_type" class="form-select" required>
+
+                        <option value="">Select Leave Type</option>
+
+                        {% for leave_type in balance.keys() %}
+
+                            <option value="{{ leave_type }}">
+                                {{ leave_type }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
 
 
                 <!-- START DATE -->
 
                 <div class="mb-3">
 
-                    <label
-                        for="start_date"
-                        class="form-label"
-                    >
-                        Start Date
+                    <label for="start_date" class="form-label">
+                        <i class="bi bi-calendar"></i> Start Date
                     </label>
 
                     <input
@@ -104,11 +121,8 @@
 
                 <div class="mb-3">
 
-                    <label
-                        for="end_date"
-                        class="form-label"
-                    >
-                        End Date
+                    <label for="end_date" class="form-label">
+                        <i class="bi bi-calendar"></i> End Date
                     </label>
 
                     <input
@@ -126,11 +140,8 @@
 
                 <div class="mb-3">
 
-                    <label
-                        for="reason"
-                        class="form-label"
-                    >
-                        Reason
+                    <label for="reason" class="form-label">
+                        <i class="bi bi-chat-dots"></i> Reason
                     </label>
 
                     <textarea
@@ -148,18 +159,12 @@
 
                 <div class="d-flex gap-2">
 
-                    <button
-                        type="submit"
-                        class="btn btn-primary"
-                    >
-                        Submit Leave Request
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-send"></i> Submit Leave Request
                     </button>
 
-                    <a
-                        href="{{ url_for('leave.list_leave') }}"
-                        class="btn btn-secondary"
-                    >
-                        Cancel
+                    <a href="{{ url_for('leave.list_leave') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Cancel
                     </a>
 
                 </div>
@@ -183,9 +188,7 @@
     startDate.addEventListener(
         "change",
         function () {
-
             endDate.min = startDate.value;
-
         }
     );
 
@@ -193,23 +196,19 @@
     endDate.addEventListener(
         "change",
         function () {
-
             if (
                 startDate.value &&
                 endDate.value < startDate.value
             ) {
-
                 alert(
                     "End date cannot be before start date."
                 );
-
                 endDate.value = "";
-
             }
-
         }
     );
 
 </script>
 
 {% endblock %}
+

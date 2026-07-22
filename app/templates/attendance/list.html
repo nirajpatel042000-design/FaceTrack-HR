@@ -1,6 +1,7 @@
 {% extends "layouts/base.html" %}
+{% import "macros.html" as m %}
 
-{% block title %}Attendance History{% endblock %}
+{% block title %}Attendance{% endblock %}
 
 {% block content %}
 
@@ -9,282 +10,171 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
 
         <div>
-            <h2>Attendance History</h2>
-
+            <h2>Attendance</h2>
             <p class="text-muted mb-0">
-                View all employee attendance records
+                Track employee attendance records
             </p>
         </div>
 
-    </div>
-<!-- ATTENDANCE SUMMARY -->
-
-<div class="row g-4 mb-4">
-
-    <!-- Total Records -->
-
-    <div class="col-md-3">
-
-        <div class="card shadow-sm border-0">
-
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-
-                        <h6 class="text-muted">
-                            Total Records
-                        </h6>
-
-                        <h3 class="mb-0">
-                            {{ total_records }}
-                        </h3>
-
-                    </div>
-
-                    <div class="fs-1 text-primary">
-
-                        <i class="bi bi-calendar-check"></i>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- Present -->
-
-    <div class="col-md-3">
-
-        <div class="card shadow-sm border-0">
-
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-
-                        <h6 class="text-muted">
-                            Present
-                        </h6>
-
-                        <h3 class="mb-0">
-                            {{ present_count }}
-                        </h3>
-
-                    </div>
-
-                    <div class="fs-1 text-success">
-
-                        <i class="bi bi-person-check"></i>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- Checked Out -->
-
-    <div class="col-md-3">
-
-        <div class="card shadow-sm border-0">
-
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-
-                        <h6 class="text-muted">
-                            Checked Out
-                        </h6>
-
-                        <h3 class="mb-0">
-                            {{ checked_out_count }}
-                        </h3>
-
-                    </div>
-
-                    <div class="fs-1 text-info">
-
-                        <i class="bi bi-box-arrow-right"></i>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- Currently Working -->
-
-    <div class="col-md-3">
-
-        <div class="card shadow-sm border-0">
-
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-
-                        <h6 class="text-muted">
-                            Currently Working
-                        </h6>
-
-                        <h3 class="mb-0">
-                            {{ currently_working }}
-                        </h3>
-
-                    </div>
-
-                    <div class="fs-1 text-warning">
-
-                        <i class="bi bi-person-workspace"></i>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-    <!-- Flash Messages -->
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-
-        {% if messages %}
-
-            {% for category, message in messages %}
-
-                <div class="alert alert-{{ category }} alert-dismissible fade show">
-
-                    {{ message }}
-
-                    <button type="button"
-                            class="btn-close"
-                            data-bs-dismiss="alert">
-                    </button>
-
-                </div>
-
-            {% endfor %}
-
+        {% if current_user.role == "admin" %}
+            <a href="{{ url_for('attendance.attendance_report') }}"
+               class="btn btn-outline-primary">
+                <i class="bi bi-file-earmark-bar-graph"></i>
+                Reports
+            </a>
         {% endif %}
 
-    {% endwith %}
+    </div>
 
+    <!-- ATTENDANCE STATISTICS -->
+
+    <div class="row g-3 mb-4">
+
+        {{ m.stat_card('Present', total_present, 'success', 'check-circle') }}
+        {{ m.stat_card('Absent', total_absent, 'danger', 'x-circle') }}
+        {{ m.stat_card('Late', total_late, 'warning', 'exclamation-triangle') }}
+        {{ m.stat_card('Avg Hours', avg_hours, 'info', 'clock') }}
+        {{ m.stat_card('Check-Ins', today_check_ins, 'primary', 'box-arrow-in-right') }}
+        {{ m.stat_card('Check-Outs', today_check_outs, 'secondary', 'box-arrow-right') }}
+
+    </div>
+
+    <!-- SELF CHECK-IN / CHECK-OUT (EMPLOYEE ONLY) -->
+
+    {% if current_user.role != "admin" %}
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-body">
+
+                <h5 class="card-title">
+                    <i class="bi bi-person-check"></i>
+                    Today's Attendance
+                </h5>
+
+                {% if not today_record %}
+
+                    <p class="text-muted">
+                        You have not checked in today.
+                    </p>
+
+                    {{ m.form_post(url_for('attendance.check_in'), 'Check In', 'btn btn-success btn-lg', 'box-arrow-in-right', 'Check in now?') }}
+
+                {% elif not today_record.check_out %}
+
+                    <p class="text-success">
+                        <i class="bi bi-check-circle"></i>
+                        Checked in at:
+                        <strong>{{ today_record.check_in.strftime('%H:%M:%S') }}</strong>
+                    </p>
+
+                    {{ m.form_post(url_for('attendance.check_out'), 'Check Out', 'btn btn-danger btn-lg', 'box-arrow-right', 'Check out now?') }}
+
+                {% else %}
+
+                    <p class="text-success">
+                        <i class="bi bi-check-circle"></i>
+                        Attendance completed for today.
+                    </p>
+
+                    <p>
+                        Check In:
+                        <strong>{{ today_record.check_in.strftime('%H:%M:%S') }}</strong>
+                        &nbsp;|&nbsp;
+                        Check Out:
+                        <strong>{{ today_record.check_out.strftime('%H:%M:%S') }}</strong>
+                        &nbsp;|&nbsp;
+                        Hours:
+                        <strong>{{ "%.2f"|format(today_record.working_hours) }} hrs</strong>
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    <!-- FILTER FORM (ADMIN ONLY) -->
+
+    {% if current_user.role == "admin" %}
+
+        <div class="card shadow-sm mb-4">
+
+            <div class="card-body">
+
+                <form method="GET" class="row g-3">
+
+                    <div class="col-md-3">
+                        <label class="form-label"><i class="bi bi-person"></i> Employee</label>
+                        <select name="employee_id" class="form-select">
+                            <option value="">All Employees</option>
+                            {% for emp in employees %}
+                                <option value="{{ emp.id }}"
+                                    {% if selected_employee == emp.id %}selected{% endif %}>
+                                    {{ emp.full_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label"><i class="bi bi-building"></i> Department</label>
+                        <select name="department_id" class="form-select">
+                            <option value="">All Departments</option>
+                            {% for dept in departments %}
+                                <option value="{{ dept.id }}"
+                                    {% if selected_department == dept.id %}selected{% endif %}>
+                                    {{ dept.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label"><i class="bi bi-calendar"></i> Date</label>
+                        <input type="date" name="attendance_date"
+                               class="form-control"
+                               value="{{ selected_date or '' }}">
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label"><i class="bi bi-filter-circle"></i> Status</label>
+                        <select name="status" class="form-select">
+                            <option value="">All Status</option>
+                            <option value="Present"
+                                {% if selected_status == "Present" %}selected{% endif %}>Present</option>
+                            <option value="Absent"
+                                {% if selected_status == "Absent" %}selected{% endif %}>Absent</option>
+                            <option value="Late"
+                                {% if selected_status == "Late" %}selected{% endif %}>Late</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> Filter
+                        </button>
+                        <a href="{{ url_for('attendance.list_attendance') }}"
+                           class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Clear
+                        </a>
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    <!-- ATTENDANCE TABLE -->
 
     <div class="card shadow-sm">
 
         <div class="card-body">
-
-
-            <!-- FILTER FORM -->
-
-            <form method="GET"
-                  class="row g-3 mb-4">
-
-                <!-- Employee Filter -->
-
-                <div class="col-md-5">
-
-                    <label class="form-label">
-                        Employee
-                    </label>
-
-                    <select name="employee_id"
-                            class="form-select">
-
-                        <option value="">
-                            All Employees
-                        </option>
-
-                        {% for employee in employees %}
-
-                            <option value="{{ employee.id }}"
-
-                                {% if selected_employee == employee.id %}
-                                    selected
-                                {% endif %}>
-
-                                {{ employee.full_name }}
-                                ({{ employee.employee_code }})
-
-                            </option>
-
-                        {% endfor %}
-
-                    </select>
-
-                </div>
-
-
-                <!-- Date Filter -->
-
-                <div class="col-md-4">
-
-                    <label class="form-label">
-                        Attendance Date
-                    </label>
-
-                    <input type="date"
-                           name="attendance_date"
-                           class="form-control"
-
-                           value="{{ selected_date or '' }}">
-
-                </div>
-
-
-                <!-- Buttons -->
-
-                <div class="col-md-3 d-flex align-items-end gap-2">
-
-                    <button type="submit"
-                            class="btn btn-primary">
-
-                        <i class="bi bi-search"></i>
-                        Filter
-
-                    </button>
-
-
-                    <a href="{{ url_for('attendance.list_attendance') }}"
-                       class="btn btn-secondary">
-
-                        <i class="bi bi-x-circle"></i>
-                        Clear
-
-                    </a>
-
-                </div>
-
-            </form>
-
-
-            <!-- ATTENDANCE TABLE -->
 
             <div class="table-responsive">
 
@@ -293,19 +183,17 @@
                     <thead class="table-dark">
 
                         <tr>
-
-                            <th>Date</th>
                             <th>Employee</th>
-                            <th>Employee Code</th>
+                            <th>Date</th>
                             <th>Check In</th>
                             <th>Check Out</th>
-                            <th>Working Hours</th>
+                            <th>Hours</th>
                             <th>Status</th>
-
+                            <th>Method</th>
+                            <th>Action</th>
                         </tr>
 
                     </thead>
-
 
                     <tbody>
 
@@ -313,117 +201,44 @@
 
                         <tr>
 
-                            <!-- Date -->
-
                             <td>
-
-                                {{ record.attendance_date.strftime('%d-%m-%Y') }}
-
+                                <strong>{{ record.employee.full_name }}</strong>
                             </td>
 
+                            <td>{{ record.attendance_date.strftime('%d-%m-%Y') }}</td>
 
-                            <!-- Employee -->
+                            <td>{{ record.check_in.strftime('%H:%M:%S') if record.check_in else m.value_or_dash(None) }}</td>
 
-                            <td>
-
-                                {{ record.employee.full_name }}
-
-                            </td>
-
-
-                            <!-- Employee Code -->
+                            <td>{{ record.check_out.strftime('%H:%M:%S') if record.check_out else m.value_or_dash(None) }}</td>
 
                             <td>
-
-                                {{ record.employee.employee_code }}
-
-                            </td>
-
-
-                            <!-- Check In -->
-
-                            <td>
-
-                                {% if record.check_in %}
-
-                                    {{ record.check_in.strftime('%H:%M:%S') }}
-
-                                {% else %}
-
-                                    -
-
-                                {% endif %}
-
-                            </td>
-
-
-                            <!-- Check Out -->
-
-                            <td>
-
-                                {% if record.check_out %}
-
-                                    {{ record.check_out.strftime('%H:%M:%S') }}
-
-                                {% else %}
-
-                                    -
-
-                                {% endif %}
-
-                            </td>
-
-
-                            <!-- Working Hours -->
-
-                            <td>
-
                                 {% if record.working_hours %}
-
-                                    {{ "%.2f"|format(record.working_hours) }}
-                                    hours
-
+                                    {{ "%.2f"|format(record.working_hours) }} hrs
                                 {% else %}
-
-                                    -
-
+                                    {{ m.value_or_dash(None) }}
                                 {% endif %}
-
                             </td>
 
-
-                            <!-- Status -->
+                            <td>{{ m.badge(record.status) }}</td>
 
                             <td>
+                                <span class="badge bg-info text-dark">
+                                    {{ record.attendance_method or "Manual" }}
+                                </span>
+                            </td>
 
-                                {% if record.status == "Present" %}
-
-                                    <span class="badge bg-success">
-                                        Present
-                                    </span>
-
-                                {% else %}
-
-                                    <span class="badge bg-secondary">
-                                        {{ record.status }}
-                                    </span>
-
-                                {% endif %}
-
+                            <td>
+                                {{ m.btn_info('View', url_for('attendance.attendance_details', attendance_id=record.id)) }}
                             </td>
 
                         </tr>
-
 
                     {% else %}
 
                         <tr>
 
-                            <td colspan="7"
-                                class="text-center text-muted py-4">
-
-                                No attendance records found.
-
+                            <td colspan="8">
+                                {{ m.empty_state('calendar-x', 'No attendance records found', 'Try adjusting the filters or check back later.', url_for('attendance.list_attendance'), 'Clear Filters') }}
                             </td>
 
                         </tr>
@@ -436,131 +251,6 @@
 
             </div>
 
-
-            <!-- PAGINATION -->
-
-            {% if pagination.pages > 1 %}
-
-            <nav aria-label="Attendance pagination">
-
-                <ul class="pagination justify-content-center mt-4">
-
-
-                    <!-- PREVIOUS BUTTON -->
-
-                    <li class="page-item
-
-                        {% if not pagination.has_prev %}
-                            disabled
-                        {% endif %}">
-
-                        {% if pagination.has_prev %}
-
-                            <a class="page-link"
-
-                               href="{{ url_for(
-                                   'attendance.list_attendance',
-                                   page=pagination.prev_num,
-                                   employee_id=selected_employee,
-                                   attendance_date=selected_date
-                               ) }}">
-
-                                Previous
-
-                            </a>
-
-                        {% else %}
-
-                            <span class="page-link">
-                                Previous
-                            </span>
-
-                        {% endif %}
-
-                    </li>
-
-
-                    <!-- PAGE NUMBERS -->
-
-                    {% for page_num in pagination.iter_pages() %}
-
-                        {% if page_num %}
-
-                            <li class="page-item
-
-                                {% if page_num == pagination.page %}
-                                    active
-                                {% endif %}">
-
-                                <a class="page-link"
-
-                                   href="{{ url_for(
-                                       'attendance.list_attendance',
-                                       page=page_num,
-                                       employee_id=selected_employee,
-                                       attendance_date=selected_date
-                                   ) }}">
-
-                                    {{ page_num }}
-
-                                </a>
-
-                            </li>
-
-                        {% else %}
-
-                            <li class="page-item disabled">
-
-                                <span class="page-link">
-                                    ...
-                                </span>
-
-                            </li>
-
-                        {% endif %}
-
-                    {% endfor %}
-
-
-                    <!-- NEXT BUTTON -->
-
-                    <li class="page-item
-
-                        {% if not pagination.has_next %}
-                            disabled
-                        {% endif %}">
-
-                        {% if pagination.has_next %}
-
-                            <a class="page-link"
-
-                               href="{{ url_for(
-                                   'attendance.list_attendance',
-                                   page=pagination.next_num,
-                                   employee_id=selected_employee,
-                                   attendance_date=selected_date
-                               ) }}">
-
-                                Next
-
-                            </a>
-
-                        {% else %}
-
-                            <span class="page-link">
-                                Next
-                            </span>
-
-                        {% endif %}
-
-                    </li>
-
-                </ul>
-
-            </nav>
-
-            {% endif %}
-
         </div>
 
     </div>
@@ -568,3 +258,4 @@
 </div>
 
 {% endblock %}
+

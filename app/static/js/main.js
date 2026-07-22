@@ -1,49 +1,119 @@
-document.addEventListener("DOMContentLoaded", () => {
+// ==============================
+// Live Clock
+// ==============================
 
-    const canvas = document.getElementById(
-        "attendanceChart"
-    );
+function updateClock() {
 
-    if (!canvas) {
+    const now = new Date();
 
+    const time = document.getElementById("currentTime");
+    const date = document.getElementById("currentDate");
+
+    if (time)
+        time.textContent = now.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        });
+
+    if (date)
+        date.textContent = now.toLocaleDateString([], {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+
+// ==============================
+// Animated Counter
+// ==============================
+
+function animateCounter(element) {
+
+    const target = parseInt(element.dataset.target);
+
+    if (isNaN(target))
         return;
 
-    }
+    let current = 0;
 
-    const attendanceData = JSON.parse(
+    const step = Math.max(1, Math.ceil(target / 40));
 
-        canvas.dataset.attendance
+    const timer = setInterval(() => {
 
-    );
+        current += step;
 
+        if (current >= target) {
+
+            current = target;
+
+            clearInterval(timer);
+
+        }
+
+        element.textContent = current;
+
+    }, 20);
+
+}
+
+
+// ==============================
+// Dashboard Initialization
+// ==============================
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    document
+        .querySelectorAll(".counter")
+        .forEach(animateCounter);
+
+});
+
+// ==============================
+// Attendance Chart
+// ==============================
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const canvas = document.getElementById("attendanceChart");
+
+    if (!canvas)
+        return;
+
+    const attendance = JSON.parse(canvas.dataset.attendance);
 
     new Chart(canvas, {
 
-        type: "bar",
+        type: "line",
 
         data: {
 
-            labels: attendanceData.map(
+            labels: attendance.map(x => x.date),
 
-                item => item.date
+            datasets: [{
 
-            ),
+                label: "Present",
 
-            datasets: [
+                data: attendance.map(x => x.count),
 
-                {
+                borderColor: "#2563eb",
 
-                    label: "Attendance",
+                backgroundColor: "rgba(37,99,235,.12)",
 
-                    data: attendanceData.map(
+                fill: true,
 
-                        item => item.count
+                tension: .35,
 
-                    )
+                pointRadius: 4
 
-                }
-
-            ]
+            }]
 
         },
 
@@ -51,17 +121,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
             responsive: true,
 
+            plugins: {
+
+                legend: {
+
+                    display: false
+
+                }
+
+            },
+
             scales: {
 
                 y: {
 
-                    beginAtZero: true,
-
-                    ticks: {
-
-                        stepSize: 1
-
-                    }
+                    beginAtZero: true
 
                 }
 
@@ -72,3 +146,28 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
 });
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const search = document.getElementById("employeeSearch");
+
+    if (!search) return;
+
+    search.addEventListener("keyup", function () {
+
+        const value = this.value.toLowerCase();
+
+        document.querySelectorAll("#employeeTable tbody tr")
+            .forEach(row => {
+
+                row.style.display =
+                    row.innerText.toLowerCase().includes(value)
+                    ? ""
+                    : "none";
+
+            });
+
+    });
+
+});
+

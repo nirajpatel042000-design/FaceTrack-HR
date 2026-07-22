@@ -1,72 +1,159 @@
-<div class="d-flex flex-column flex-shrink-0 p-3 text-bg-dark"
-     style="width: 250px; height: 100vh; position: fixed; left: 0; top: 0;">
+<div class="sidebar">
 
-    <a href="{{ url_for('dashboard.index') }}"
-       class="d-flex align-items-center mb-3 text-white text-decoration-none">
+    <div class="sidebar-header">
 
-        <span class="fs-4">
-            <i class="bi bi-person-badge"></i>
-            FaceTrack HR
-        </span>
+        <div class="logo-circle">
+            <i class="bi bi-person-badge-fill"></i>
+        </div>
 
-    </a>
+        <h4 class="mt-3 mb-1">FaceTrack HR</h4>
+
+        <small class="text-secondary">
+            Employee Management System
+        </small>
+
+    </div>
+
+    <div class="sidebar-user">
+
+        <div class="avatar">
+            <i class="bi bi-person-circle"></i>
+        </div>
+
+        <div>
+
+            <h6 class="mb-0">{{ current_user.username }}</h6>
+
+            <small class="text-muted text-capitalize">
+
+                {{ current_user.role }}
+
+            </small>
+
+        </div>
+
+    </div>
 
     <hr>
 
-    <ul class="nav nav-pills flex-column mb-auto">
+    <ul class="sidebar-menu">
 
-        <li class="nav-item">
+        <li>
             <a href="{{ url_for('dashboard.index') }}"
-               class="nav-link text-white">
+               class="{% if request.endpoint and request.endpoint.startswith('dashboard.') %}active{% endif %}">
 
-                <i class="bi bi-speedometer2 me-2"></i>
+                <i class="bi bi-speedometer2"></i>
+
                 Dashboard
 
             </a>
         </li>
 
-        <li>
-            <a href="{{ url_for('attendance.employees') }}"
-               class="nav-link text-white">
-
-                <i class="bi bi-calendar-check me-2"></i>
-                Daily Attendance
-
-            </a>
-        </li>
+        {% if current_user.role=="admin" %}
 
         <li>
-            <a href="{{ url_for('attendance.list_attendance') }}"
-               class="nav-link text-white">
 
-                <i class="bi bi-clock-history me-2"></i>
-                Attendance History
-
-            </a>
-        </li>
-
-        <li>
             <a href="{{ url_for('employee.list_employee') }}"
-               class="nav-link text-white">
+               class="{% if request.endpoint and request.endpoint.startswith('employee.') %}active{% endif %}">
 
-                <i class="bi bi-people me-2"></i>
+                <i class="bi bi-people-fill"></i>
+
                 Employees
 
             </a>
+
         </li>
+
+        <li>
+
+            <a href="{{ url_for('attendance.employees') }}"
+               class="{% if request.endpoint=='attendance.employees' %}active{% endif %}">
+
+                <i class="bi bi-calendar-check"></i>
+
+                Daily Attendance
+
+            </a>
+
+        </li>
+
+        {% endif %}
+
+        <li>
+
+            <a href="{{ url_for('attendance.list_attendance') }}"
+               class="{% if request.endpoint and request.endpoint.startswith('attendance.') and request.endpoint!='attendance.employees' and request.endpoint!='attendance.attendance_report' %}active{% endif %}">
+
+                <i class="bi bi-clock-history"></i>
+
+                Attendance History
+
+            </a>
+
+        </li>
+
+        {% if current_user.role=="admin" %}
+
+        <li>
+
+            <a href="{{ url_for('attendance.attendance_report') }}"
+               class="{% if request.endpoint=='attendance.attendance_report' %}active{% endif %}">
+
+                <i class="bi bi-bar-chart-line"></i>
+
+                Reports
+
+            </a>
+
+        </li>
+
+        <li>
+
+            <a href="{{ url_for('leave.list_leave') }}"
+               class="{% if request.endpoint and request.endpoint.startswith('leave.') %}active{% endif %}">
+
+                <i class="bi bi-calendar-event"></i>
+
+                Leave
+
+            </a>
+
+        </li>
+
+        <li>
+
+            <a href="{{ url_for('face.index') }}"
+               class="{% if request.endpoint and request.endpoint.startswith('face.') %}active{% endif %}">
+
+                <i class="bi bi-camera-fill"></i>
+
+                Face Recognition
+
+            </a>
+
+        </li>
+
+        {% endif %}
 
     </ul>
 
-    <hr>
+    <div class="sidebar-footer">
 
-    <div>
+        <small class="text-muted d-block mb-3">
+
+            Version 1.0
+
+        </small>
+
         <a href="{{ url_for('auth.logout') }}"
            class="btn btn-danger w-100">
 
-            <i class="bi bi-box-arrow-right me-2"></i>
+            <i class="bi bi-box-arrow-right"></i>
+
             Logout
 
         </a>
+
     </div>
 
 </div>

@@ -10,6 +10,13 @@ from wtforms.validators import DataRequired, Email
 
 class EmployeeForm(FlaskForm):
 
+    department_id = SelectField(
+        "Department",
+        coerce=int,
+        choices=[(0, "No department")],
+        default=0
+    )
+
     first_name = StringField(
         "First Name",
         validators=[DataRequired()]

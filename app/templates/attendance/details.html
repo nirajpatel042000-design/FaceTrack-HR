@@ -1,0 +1,105 @@
+{% extends "layouts/base.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Attendance Details{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <h2><i class="bi bi-clipboard-data"></i> Attendance Details</h2>
+
+        {{ m.btn_secondary('Back to Attendance', url_for('attendance.list_attendance'), 'arrow-left') }}
+
+    </div>
+
+    <div class="card shadow-sm">
+
+        <div class="card-header">
+            <h5 class="mb-0">
+                Record #{{ attendance.id }}
+                &mdash;
+                {{ m.badge(attendance.status) }}
+            </h5>
+        </div>
+
+        <div class="card-body">
+
+            <div class="row">
+
+                <div class="col-md-6 mb-4">
+                    <strong><i class="bi bi-person"></i> Employee</strong>
+                    <p>{{ attendance.employee.full_name }}</p>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <strong><i class="bi bi-upc-scan"></i> Employee Code</strong>
+                    <p>{{ attendance.employee.employee_code }}</p>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <strong><i class="bi bi-calendar"></i> Date</strong>
+                    <p>{{ attendance.attendance_date.strftime('%d-%m-%Y') }}</p>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <strong><i class="bi bi-info-circle"></i> Status</strong>
+                    <p>{{ m.badge(attendance.status) }}</p>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <strong><i class="bi bi-box-arrow-in-right"></i> Check In</strong>
+                    <p>{{ attendance.check_in.strftime('%H:%M:%S') if attendance.check_in else m.value_or_dash(None) }}</p>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <strong><i class="bi bi-box-arrow-right"></i> Check Out</strong>
+                    <p>{{ attendance.check_out.strftime('%H:%M:%S') if attendance.check_out else m.value_or_dash(None) }}</p>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <strong><i class="bi bi-clock"></i> Working Hours</strong>
+                    <p>
+                        {% if attendance.working_hours %}
+                            {{ "%.2f"|format(attendance.working_hours) }} hrs
+                        {% else %}
+                            {{ m.value_or_dash(None) }}
+                        {% endif %}
+                    </p>
+                </div>
+
+                <div class="col-md-6 mb-4">
+                    <strong><i class="bi bi-geo-alt"></i> Method</strong>
+                    <p>
+                        <span class="badge bg-info text-dark">
+                            {{ attendance.attendance_method or "Manual" }}
+                        </span>
+                    </p>
+                </div>
+
+                {% if attendance.location %}
+                <div class="col-md-12 mb-4">
+                    <strong><i class="bi bi-geo-alt"></i> Location</strong>
+                    <p>{{ attendance.location }}</p>
+                </div>
+                {% endif %}
+
+                {% if attendance.created_at %}
+                <div class="col-md-12 mb-4">
+                    <strong><i class="bi bi-clock-history"></i> Record Created</strong>
+                    <p>{{ attendance.created_at.strftime('%d-%m-%Y %I:%M %p') }}</p>
+                </div>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+

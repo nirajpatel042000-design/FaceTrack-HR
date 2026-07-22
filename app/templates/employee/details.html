@@ -1,0 +1,115 @@
+{% extends "layouts/base.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Employee Profile{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center gap-4">
+
+    <div class="employee-avatar">
+
+        {{ employee.full_name[:1]|upper }}
+
+    </div>
+
+    <div>
+
+        <h2 class="fw-bold mb-1">
+
+            {{ employee.full_name }}
+
+        </h2>
+
+        <div class="text-muted">
+
+            {{ employee.employee_code }}
+
+            •
+
+            {{ employee.department.name if employee.department else "No Department" }}
+
+        </div>
+
+    </div>
+
+</div>
+            <h2 class="mb-0"><i class="bi bi-person-badge"></i> {{ employee.full_name }}</h2>
+            <p class="text-muted mb-0">{{ employee.employee_code }}</p>
+        </div>
+        <div class="d-flex gap-2">
+
+    {{ m.btn_secondary('Back', url_for('employee.list_employee')) }}
+
+    {{ m.btn_warning(
+        'Edit',
+        url_for('employee.edit_employee', employee_id=employee.id),
+        'pencil'
+    ) }}
+
+    {% if employee.is_active %}
+        {{ m.form_post(
+            url_for('face.capture', employee_id=employee.id),
+            'Capture Face',
+            'btn btn-primary',
+            'camera',
+            'Capture face?'
+        ) }}
+    {% endif %}
+
+</div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-6">
+           <div class="card dashboard-card h-100">
+                <div class="card-body">
+                    <h5><i class="bi bi-person-lines-fill"></i> Personal Information</h5>
+                    <hr>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4"><i class="bi bi-envelope"></i> Email</dt>
+                        <dd class="col-sm-8">{{ employee.email }}</dd>
+                        <dt class="col-sm-4"><i class="bi bi-telephone"></i> Phone</dt>
+                        <dd class="col-sm-8">{{ employee.phone or '-' }}</dd>
+                        <dt class="col-sm-4"><i class="bi bi-building"></i> Department</dt>
+                        <dd class="col-sm-8">{{ employee.department.name if employee.department else '-' }}</dd>
+                        <dt class="col-sm-4"><i class="bi bi-briefcase"></i> Designation</dt>
+                        <dd class="col-sm-8">{{ employee.designation or '-' }}</dd>
+                        <dt class="col-sm-4"><i class="bi bi-calendar"></i> Joined</dt>
+                        <dd class="col-sm-8">{{ employee.joining_date or '-' }}</dd>
+                        <dt class="col-sm-4"><i class="bi bi-camera"></i> Face Registration</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge {{ 'bg-success' if employee.face_data_path else 'bg-secondary' }}">
+                                {{ 'Registered' if employee.face_data_path else 'Not Registered' }}
+                            </span>
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3">
+            <div class="card dashboard-card border-start border-primary border-4 h-100">
+                <div class="card-body">
+                    <h5><i class="bi bi-clock-history"></i> Attendance Summary</h5>
+                    <hr>
+                    <p><i class="bi bi-list"></i> Total records: <strong>{{ attendance_summary.total }}</strong></p>
+                    <p><i class="bi bi-check-circle text-success"></i> Present: <strong>{{ attendance_summary.present }}</strong></p>
+                    <p><i class="bi bi-exclamation-triangle text-warning"></i> Late: <strong>{{ attendance_summary.late }}</strong></p>
+                    <p><i class="bi bi-x-circle text-danger"></i> Absent: <strong>{{ attendance_summary.absent }}</strong></p>
+                    <p class="mb-0"><i class="bi bi-clock"></i> Average hours: <strong>{{ attendance_summary.average_hours }}</strong></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-3">
+            <div class="card dashboard-card border-start border-success border-4 h-100">
+                <div class="card-body">
+                    <h5><i class="bi bi-calendar-x"></i> Leave Summary</h5>
+                    <hr>
+                    <p><i class="bi bi-list"></i> Total requests: <strong>{{ leave_summary.total }}</strong></p>
+                    <p><i class="bi bi-hourglass-split text-warning"></i> Pending: <strong>{{ leave_summary.pending }}</strong></p>
+                    <p class="mb-0"><i class="bi bi-check-circle text-success"></i> Approved: <strong>{{ leave_summary.approved }}</strong></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

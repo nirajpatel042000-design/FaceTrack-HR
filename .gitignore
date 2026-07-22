@@ -25,6 +25,13 @@ instance/
 data/
 dataset/
 
+# Instance folder (contains biometric data and uploads)
+instance/dataset/
+instance/uploads/
+
+# Test cache
+tests/__pycache__/
+
 # Logs
 *.log
 

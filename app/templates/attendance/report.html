@@ -1,0 +1,214 @@
+{% extends "layouts/base.html" %}
+{% import "macros.html" as m %}
+
+{% block title %}Attendance Report{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+
+        <div>
+            <h2><i class="bi bi-file-earmark-bar-graph"></i> Attendance Report</h2>
+            <p class="text-muted mb-0">
+                Filter and export attendance records
+            </p>
+        </div>
+
+        {{ m.btn_secondary('Attendance List', url_for('attendance.list_attendance'), 'arrow-left') }}
+
+    </div>
+
+    <!-- FILTER FORM -->
+
+    <div class="card shadow-sm mb-4">
+
+        <div class="card-body">
+
+            <form method="GET" class="row g-3">
+
+                <div class="col-md-3">
+                    <label class="form-label"><i class="bi bi-person"></i> Employee</label>
+                    <select name="employee_id" class="form-select">
+                        <option value="">All Employees</option>
+                        {% for emp in employees %}
+                            <option value="{{ emp.id }}"
+                                {% if selected_employee == emp.id %}selected{% endif %}>
+                                {{ emp.full_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label"><i class="bi bi-building"></i> Department</label>
+                    <select name="department_id" class="form-select">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                            <option value="{{ dept.id }}"
+                                {% if selected_department == dept.id %}selected{% endif %}>
+                                {{ dept.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label"><i class="bi bi-calendar"></i> Date From</label>
+                    <input type="date" name="date_from" class="form-control"
+                           value="{{ selected_date_from or '' }}">
+                </div>
+
+                <div class="col-md-2">
+                    <label class="form-label"><i class="bi bi-calendar"></i> Date To</label>
+                    <input type="date" name="date_to" class="form-control"
+                           value="{{ selected_date_to or '' }}">
+                </div>
+
+                <div class="col-md-1">
+                    <label class="form-label">Month</label>
+                    <select name="month" class="form-select">
+                        <option value="">All</option>
+                        {% for m in range(1, 13) %}
+                            <option value="{{ m }}"
+                                {% if selected_month == m %}selected{% endif %}>
+                                {{ m }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-1">
+                    <label class="form-label">Year</label>
+                    <select name="year" class="form-select">
+                        <option value="">All</option>
+                        {% for y in range(2020, 2031) %}
+                            <option value="{{ y }}"
+                                {% if selected_year == y %}selected{% endif %}>
+                                {{ y }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-1">
+                    <label class="form-label"><i class="bi bi-filter-circle"></i> Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All</option>
+                        <option value="Present"
+                            {% if selected_status == "Present" %}selected{% endif %}>Present</option>
+                        <option value="Absent"
+                            {% if selected_status == "Absent" %}selected{% endif %}>Absent</option>
+                        <option value="Late"
+                            {% if selected_status == "Late" %}selected{% endif %}>Late</option>
+                    </select>
+                </div>
+
+                <div class="col-12 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Filter
+                    </button>
+                    <a href="{{ url_for('attendance.attendance_report') }}"
+                       class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </a>
+
+                    {% if records %}
+                        <a href="{{ url_for('attendance.attendance_report', export='csv', employee_id=selected_employee, department_id=selected_department, date_from=selected_date_from, date_to=selected_date_to, month=selected_month, year=selected_year, status=selected_status) }}"
+                           class="btn btn-success ms-auto">
+                            <i class="bi bi-file-earmark-spreadsheet"></i> Export CSV
+                        </a>
+                        <a href="{{ url_for('attendance.attendance_report', export='excel', employee_id=selected_employee, department_id=selected_department, date_from=selected_date_from, date_to=selected_date_to, month=selected_month, year=selected_year, status=selected_status) }}"
+                           class="btn btn-outline-success">
+                            <i class="bi bi-file-earmark-excel"></i> Export Excel
+                        </a>
+                        <a href="{{ url_for('attendance.attendance_report', export='pdf', employee_id=selected_employee, department_id=selected_department, date_from=selected_date_from, date_to=selected_date_to, month=selected_month, year=selected_year, status=selected_status) }}"
+                           class="btn btn-outline-danger">
+                            <i class="bi bi-file-earmark-pdf"></i> Export PDF
+                        </a>
+                    {% endif %}
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <!-- REPORT TABLE -->
+
+    <div class="card shadow-sm">
+
+        <div class="card-body">
+
+            {% if records %}
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle" id="reportTable">
+
+                        <thead class="table-dark">
+
+                            <tr>
+                                <th>#</th>
+                                <th>Employee</th>
+                                <th>Code</th>
+                                <th>Date</th>
+                                <th>Check In</th>
+                                <th>Check Out</th>
+                                <th>Hours</th>
+                                <th>Status</th>
+                                <th>Method</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        {% for record in records %}
+
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>{{ record.employee.full_name }}</td>
+                                <td>{{ record.employee.employee_code }}</td>
+                                <td>{{ record.attendance_date.strftime('%d-%m-%Y') }}</td>
+                                <td>{{ record.check_in.strftime('%H:%M:%S') if record.check_in else m.value_or_dash(None) }}</td>
+                                <td>{{ record.check_out.strftime('%H:%M:%S') if record.check_out else m.value_or_dash(None) }}</td>
+                                <td>
+                                    {% if record.working_hours %}
+                                        {{ "%.2f"|format(record.working_hours) }} hrs
+                                    {% else %}
+                                        {{ m.value_or_dash(None) }}
+                                    {% endif %}
+                                </td>
+                                <td>{{ m.badge(record.status) }}</td>
+                                <td>
+                                    <span class="badge bg-info text-dark">
+                                        {{ record.attendance_method or "Manual" }}
+                                    </span>
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                {{ m.empty_state('file-earmark-text', 'No records found', 'Try adjusting your filter criteria.') }}
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+

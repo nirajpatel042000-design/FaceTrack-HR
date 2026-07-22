@@ -3,7 +3,8 @@ from flask import (
     redirect,
     url_for,
     flash,
-    request
+    request,
+    current_app
 )
 
 from flask_login import (
@@ -11,58 +12,53 @@ from flask_login import (
     current_user
 )
 
-from datetime import datetime
+from datetime import datetime, timezone
 
+from app.auth.decorators import admin_required
 from app.leave import leave
 
 from app.leave.services import LeaveBalanceService
 
 from app.extensions import db
 
-from app.models import Leave
+from app.models import Leave, AuditLog
 
 
 @leave.route("/")
 @login_required
 def list_leave():
 
-    is_admin = (
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 20, type=int)
 
-        hasattr(current_user, "role")
+    if current_user.role == "admin":
 
-        and current_user.role == "admin"
-
-    )
-
-
-    if is_admin:
-
-        leaves = Leave.query.order_by(
-
+        pagination = Leave.query.order_by(
             Leave.start_date.desc()
-
-        ).all()
+        ).paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
 
     else:
 
-        leaves = Leave.query.filter_by(
-
+        pagination = Leave.query.filter_by(
             employee_id=current_user.id
-
         ).order_by(
-
             Leave.start_date.desc()
-
-        ).all()
-
+        ).paginate(
+            page=page,
+            per_page=per_page,
+            error_out=False
+        )
 
     return render_template(
-
         "leave/list.html",
-
-        leaves=leaves
-
+        leaves=pagination.items,
+        pagination=pagination
     )
+
 
 @leave.route(
     "/create",
@@ -122,22 +118,34 @@ def create_leave():
             )
 
 
-        start_date = datetime.strptime(
+        try:
 
-            start_date_text,
+            start_date = datetime.strptime(
 
-            "%Y-%m-%d"
+                start_date_text,
 
-        ).date()
+                "%Y-%m-%d"
 
+            ).date()
 
-        end_date = datetime.strptime(
+            end_date = datetime.strptime(
 
-            end_date_text,
+                end_date_text,
 
-            "%Y-%m-%d"
+                "%Y-%m-%d"
 
-        ).date()
+            ).date()
+
+        except (ValueError, TypeError):
+
+            flash(
+                "Invalid date format. Use YYYY-MM-DD.",
+                "danger"
+            )
+
+            return redirect(
+                url_for("leave.create_leave")
+            )
 
 
         if end_date < start_date:
@@ -296,313 +304,110 @@ def create_leave():
     )
 
 
-@leave.route(
 
-    "/<int:leave_id>/approve",
-
-    methods=["POST"]
-
-)
+@leave.route("/<int:leave_id>/approve", methods=["POST"])
 @login_required
+@admin_required
 def approve_leave(leave_id):
 
-    if not (
-
-    hasattr(current_user, "role")
-
-    and current_user.role == "admin"
-
-):
-
-        flash(
-
-            "Only administrators can approve leave requests.",
-
-            "danger"
-
-        )
-
-        return redirect(
-
-            url_for(
-                "leave.list_leave"
-            )
-
-        )
-
-
-    leave_request = Leave.query.get_or_404(
-
-        leave_id
-
-    )
-
+    leave_request = Leave.query.get_or_404(leave_id)
 
     if leave_request.status != "Pending":
-
-        flash(
-
-            "Only pending leave requests can be approved.",
-
-            "danger"
-
-        )
-
-        return redirect(
-
-            url_for(
-                "leave.list_leave"
-            )
-
-        )
-
+        flash("Only pending leave can be approved.", "warning")
+        return redirect(url_for("leave.list_leave"))
 
     leave_request.status = "Approved"
-
     leave_request.approved_by = current_user.id
+    leave_request.updated_at = datetime.now(timezone.utc)
 
-    leave_request.updated_at = datetime.utcnow()
-
+    # Audit log
+    log = AuditLog(
+        admin_id=current_user.id,
+        action=f"Approved leave #{leave_id} for employee #{leave_request.employee_id}",
+        module="leave"
+    )
+    db.session.add(log)
 
     db.session.commit()
 
+    flash("Leave approved successfully.", "success")
 
-    flash(
-
-        "Leave request approved successfully.",
-
-        "success"
-
-    )
+    return redirect(url_for("leave.leave_details", leave_id=leave_id))
 
 
-    return redirect(
-
-        url_for(
-            "leave.list_leave"
-        )
-
-    )
-
-
-@leave.route(
-
-    "/<int:leave_id>/reject",
-
-    methods=["POST"]
-
-)
+@leave.route("/<int:leave_id>/reject", methods=["POST"])
 @login_required
+@admin_required
 def reject_leave(leave_id):
 
-    if not (
-
-    hasattr(current_user, "role")
-
-    and current_user.role == "admin"
-
-):
-
-        flash(
-
-            "Only administrators can reject leave requests.",
-
-            "danger"
-
-        )
-
-        return redirect(
-
-            url_for(
-                "leave.list_leave"
-            )
-
-        )
-
-
-    leave_request = Leave.query.get_or_404(
-
-        leave_id
-
-    )
-
+    leave_request = Leave.query.get_or_404(leave_id)
 
     if leave_request.status != "Pending":
-
-        flash(
-
-            "Only pending leave requests can be rejected.",
-
-            "danger"
-
-        )
-
-        return redirect(
-
-            url_for(
-                "leave.list_leave"
-            )
-
-        )
-
+        flash("Only pending leave can be rejected.", "warning")
+        return redirect(url_for("leave.list_leave"))
 
     leave_request.status = "Rejected"
-
     leave_request.approved_by = current_user.id
+    leave_request.updated_at = datetime.now(timezone.utc)
 
-    leave_request.updated_at = datetime.utcnow()
-
+    # Audit log
+    log = AuditLog(
+        admin_id=current_user.id,
+        action=f"Rejected leave #{leave_id} for employee #{leave_request.employee_id}",
+        module="leave"
+    )
+    db.session.add(log)
 
     db.session.commit()
 
+    flash("Leave rejected successfully.", "success")
 
-    flash(
-
-        "Leave request rejected.",
-
-        "danger"
-
-    )
+    return redirect(url_for("leave.leave_details", leave_id=leave_id))
 
 
-    return redirect(
-
-        url_for(
-            "leave.list_leave"
-        )
-
-    )
-
-
-@leave.route(
-
-    "/<int:leave_id>/cancel",
-
-    methods=["POST"]
-
-)
+@leave.route("/<int:leave_id>/cancel", methods=["POST"])
 @login_required
 def cancel_leave(leave_id):
 
-    leave_request = Leave.query.get_or_404(
+    leave_request = Leave.query.get_or_404(leave_id)
 
-        leave_id
-
-    )
-
-
-    if not (
-
-    hasattr(current_user, "role")
-
-    and current_user.role == "admin"
-
-):
-
-        if leave_request.employee_id != current_user.id:
-
-            flash(
-
-                "You are not allowed to cancel this leave request.",
-
-                "danger"
-
-            )
-
-            return redirect(
-
-                url_for(
-                    "leave.list_leave"
-                )
-
-            )
-
+    if leave_request.employee_id != current_user.id:
+        flash("You are not authorized to cancel this leave.", "danger")
+        return redirect(url_for("leave.list_leave"))
 
     if leave_request.status != "Pending":
-
-        flash(
-
-            "Only pending leave requests can be cancelled.",
-
-            "danger"
-
-        )
-
-        return redirect(
-
-            url_for(
-                "leave.list_leave"
-            )
-
-        )
-
+        flash("Only pending leave can be cancelled.", "warning")
+        return redirect(url_for("leave.list_leave"))
 
     leave_request.status = "Cancelled"
-
-    leave_request.updated_at = datetime.utcnow()
-
+    leave_request.updated_at = datetime.now(timezone.utc)
 
     db.session.commit()
 
+    flash("Leave cancelled successfully.", "success")
 
-    flash(
-
-        "Leave request cancelled successfully.",
-
-        "success"
-
-    )
+    return redirect(url_for("leave.list_leave"))
 
 
-    return redirect(
-
-        url_for(
-            "leave.list_leave"
-        )
-
-    )
-
-
-@leave.route(
-
-    "/<int:leave_id>"
-
-)
+@leave.route("/<int:leave_id>")
 @login_required
 def leave_details(leave_id):
 
-    leave_request = Leave.query.get_or_404(
+    leave_request = Leave.query.get_or_404(leave_id)
 
-        leave_id
+    # Employees can only view their own leave
+    if (
+        current_user.role != "admin"
+        and leave_request.employee_id != current_user.id
+    ):
+        flash("You are not authorized to view this leave request.", "danger")
+        return redirect(url_for("leave.list_leave"))
 
-    )
-
-
-    if current_user.role != "admin":
-
-        if leave_request.employee_id != current_user.id:
-
-            flash(
-
-                "You are not allowed to view this leave request.",
-
-                "danger"
-
-            )
-
-            return redirect(
-
-                url_for(
-                    "leave.list_leave"
-                )
-
-            )
-
+    balance = LeaveBalanceService.get_balance(leave_request.employee_id)
 
     return render_template(
-
         "leave/details.html",
-
-        leave=leave_request
-
+        leave=leave_request,
+        balance=balance
     )
+

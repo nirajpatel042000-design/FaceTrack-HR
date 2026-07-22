@@ -1,0 +1,143 @@
+{% macro badge(status) %}
+    {% if status == "Approved" or status == "Present" %}
+        <span class="badge bg-success">{{ status }}</span>
+    {% elif status == "Rejected" or status == "Absent" %}
+        <span class="badge bg-danger">{{ status }}</span>
+    {% elif status == "Late" %}
+        <span class="badge bg-warning text-dark">{{ status }}</span>
+    {% elif status == "Cancelled" %}
+        <span class="badge bg-secondary">{{ status }}</span>
+    {% elif status == "Pending" or status == "Not Checked In" %}
+        <span class="badge bg-warning text-dark">{{ status }}</span>
+    {% elif status == "Completed" or status == "Checked In" %}
+        <span class="badge bg-success">{{ status }}</span>
+    {% else %}
+        <span class="badge bg-secondary">{{ status or '-' }}</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro btn_primary(text, url, icon="") %}
+    <a href="{{ url }}" class="btn btn-primary btn-sm">
+        {% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ text }}
+    </a>
+{% endmacro %}
+
+{% macro btn_info(text, url, icon="eye") %}
+    <a href="{{ url }}" class="btn btn-info btn-sm">
+        {% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ text }}
+    </a>
+{% endmacro %}
+
+{% macro btn_warning(text, url, icon="") %}
+    <a href="{{ url }}" class="btn btn-warning btn-sm">
+        {% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ text }}
+    </a>
+{% endmacro %}
+
+{% macro btn_danger(text, url, icon="trash") %}
+    <a href="{{ url }}" class="btn btn-danger btn-sm">
+        {% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ text }}
+    </a>
+{% endmacro %}
+
+{% macro btn_success(text, url, icon="check-lg") %}
+    <a href="{{ url }}" class="btn btn-success btn-sm">
+        {% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ text }}
+    </a>
+{% endmacro %}
+
+{% macro btn_secondary(text, url, icon="arrow-left") %}
+    <a href="{{ url }}" class="btn btn-secondary btn-sm">
+        {% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ text }}
+    </a>
+{% endmacro %}
+
+{% macro form_post(action, btn_text, btn_class="btn-primary", icon="", confirm_msg="") %}
+    <form method="POST" action="{{ action }}" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="{{ btn_class }} btn-sm"
+            {% if confirm_msg %}onclick="return confirm('{{ confirm_msg }}')"{% endif %}>
+            {% if icon %}<i class="bi bi-{{ icon }}"></i> {% endif %}{{ btn_text }}
+        </button>
+    </form>
+{% endmacro %}
+
+{% macro stat_card(title, value, color="primary", icon="") %}
+    <div class="col-md-2">
+        <div class="card shadow-sm border-0 bg-{{ color }} text-white">
+            <div class="card-body text-center">
+                {% if icon %}<i class="bi bi-{{ icon }} fs-4"></i>{% endif %}
+                <h6>{{ title }}</h6>
+                <h3 class="mb-0">{{ value }}</h3>
+            </div>
+        </div>
+    </div>
+{% endmacro %}
+
+{% macro empty_state(icon="inbox", title="No records found", description="", action_url="", action_text="") %}
+    <div class="text-center py-5">
+        <i class="bi bi-{{ icon }} fs-1 text-muted"></i>
+        <h5 class="mt-3">{{ title }}</h5>
+        {% if description %}<p class="text-muted">{{ description }}</p>{% endif %}
+        {% if action_url and action_text %}
+            <a href="{{ action_url }}" class="btn btn-primary mt-2">{{ action_text }}</a>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro value_or_dash(value, fmt=None) %}
+    {% if value is not none and value != '' %}
+        {% if fmt %}{{ fmt(value) }}{% else %}{{ value }}{% endif %}
+    {% else %}
+        <span class="text-muted">-</span>
+    {% endif %}
+{% endmacro %}
+
+{% macro pagination(pagination, endpoint) %}
+    {% if pagination.pages > 1 %}
+    <nav aria-label="Page navigation">
+        <ul class="pagination justify-content-center mt-3">
+            {% if pagination.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for(endpoint, page=pagination.prev_num, per_page=pagination.per_page) }}">Previous</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <span class="page-link">Previous</span>
+            </li>
+            {% endif %}
+
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_num %}
+                    {% if page_num == pagination.page %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ page_num }}</span>
+                    </li>
+                    {% else %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for(endpoint, page=page_num, per_page=pagination.per_page) }}">{{ page_num }}</a>
+                    </li>
+                    {% endif %}
+                {% else %}
+                    <li class="page-item disabled">
+                        <span class="page-link">...</span>
+                    </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if pagination.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for(endpoint, page=pagination.next_num, per_page=pagination.per_page) }}">Next</a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <span class="page-link">Next</span>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+{% endmacro %}
+
+
+
