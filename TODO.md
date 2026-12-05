@@ -87,9 +87,19 @@ application.
 - `face_recognition_models` imports the deprecated `pkg_resources` API, so
   `setuptools<81` is pinned.
 
+## Live MySQL verification ✅
+
+Validated against a local MySQL 8.0.33 server (production configuration):
+
+- [x] `flask db upgrade` applies the initial migration and creates all tables.
+- [x] `flask seed-demo` inserts demo departments, employees, attendance and
+      leave records.
+- [x] Schema inspection confirms the `attendance_method` column is
+      `enum('Manual','Face Recognition')` and constraints/indexes are present.
+- [x] Full HTTP smoke test with secure cookies and CSRF enabled: administrator
+      login → dashboard → employee list → attendance report all return `200`.
+
 ## Optional follow-ups
 
-- [ ] Verify `flask db upgrade` and `flask seed-demo` against a live MySQL 8
-      instance (offline DDL generation has already been validated).
 - [ ] Wire `flask mark-absent` into a daily scheduler in deployment.
 - [ ] Add CI (GitHub Actions) to run the pytest suite on push.
