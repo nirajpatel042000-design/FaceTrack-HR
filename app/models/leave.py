@@ -1,6 +1,5 @@
-from datetime import datetime, timezone
-
 from app.extensions import db
+from app.utils import utcnow
 
 
 class Leave(db.Model):
@@ -91,12 +90,14 @@ class Leave(db.Model):
 
     created_at = db.Column(
         db.DateTime,
-        default=lambda: datetime.now(timezone.utc)
+        default=utcnow
     )
 
     updated_at = db.Column(
         db.DateTime,
-        nullable=True
+        nullable=True,
+        default=utcnow,
+        onupdate=utcnow,
     )
 
 

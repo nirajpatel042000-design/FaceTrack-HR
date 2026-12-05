@@ -27,13 +27,14 @@
 
     <div class="d-flex gap-2">
 
-        <button class="btn btn-outline-secondary">
+        <a href="{{ url_for('employee.export_employees') }}"
+           class="btn btn-outline-secondary">
 
             <i class="bi bi-download"></i>
 
-            Export
+            Export CSV
 
-        </button>
+        </a>
 
         <a href="{{ url_for('employee.add_employee') }}"
            class="btn btn-primary">
@@ -111,9 +112,10 @@
 
                                 {% if employee.is_active %}
                                     {{ m.form_post(url_for('face.capture', employee_id=employee.id), 'Capture Face', 'btn btn-primary', 'camera', 'Start face capture for ' ~ employee.full_name ~ '?') }}
+                                    {{ m.form_post(url_for('employee.delete_employee', employee_id=employee.id), 'Deactivate', 'btn btn-danger', 'person-slash', 'Deactivate ' ~ employee.full_name ~ '? They will no longer be able to log in.') }}
+                                {% else %}
+                                    {{ m.form_post(url_for('employee.activate_employee', employee_id=employee.id), 'Reactivate', 'btn btn-success', 'person-check', 'Reactivate ' ~ employee.full_name ~ '?') }}
                                 {% endif %}
-
-                                {{ m.form_post(url_for('employee.delete_employee', employee_id=employee.id), 'Delete', 'btn btn-danger', 'trash', 'Delete ' ~ employee.full_name ~ '? This also removes their attendance and leave records.') }}
                             </td>
                         </tr>
                     {% else %}

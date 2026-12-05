@@ -5,14 +5,14 @@ from flask_login import current_user
 
 
 def admin_required(view):
-    """Restrict access to administrator accounts only.
+    """Restrict a route to administrator accounts.
 
-    Use as a decorator on any route that should only be accessible
-    by users with role == 'admin'.
+    ``login_required`` should be applied before this decorator so anonymous
+    requests are redirected to the login page instead of failing here.
     """
     @wraps(view)
     def wrapped(*args, **kwargs):
-        if current_user.role != "admin":
+        if getattr(current_user, "role", None) != "admin":
             flash("Administrator access is required.", "danger")
             return redirect(url_for("dashboard.index"))
         return view(*args, **kwargs)

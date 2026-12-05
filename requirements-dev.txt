@@ -1,0 +1,10 @@
+# Development and test dependencies.
+#
+#   pip install -r requirements-dev.txt
+#   pip install face-recognition --no-deps
+#   python -m pytest
+
+-r requirements.txt
+
+pytest>=8.0,<10.0
+pytest-cov>=5.0,<8.0

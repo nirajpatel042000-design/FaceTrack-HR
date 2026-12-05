@@ -299,7 +299,7 @@ def attendance_report():
 @login_required
 def attendance_details(attendance_id):
 
-    record = Attendance.query.get_or_404(attendance_id)
+    record = db.get_or_404(Attendance, attendance_id)
     if (
         current_user.role != "admin"
         and record.employee_id != current_user.id

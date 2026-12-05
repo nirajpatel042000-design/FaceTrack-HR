@@ -1,4 +1,3 @@
-import os
 from datetime import date, timedelta
 
 from app.models import (
@@ -13,20 +12,10 @@ class DashboardService:
 
     @staticmethod
     def get_face_profiles_count():
-        """Get total number of employees with face profiles."""
-        from app.face.services import DATASET_DIR
-        dataset_path = DATASET_DIR
-        if not os.path.exists(dataset_path):
-            return 0
-        employee_ids = set()
-        for f in os.listdir(dataset_path):
-            if f.endswith(".jpg") and "_" in f:
-                try:
-                    emp_id = int(f.split("_")[0])
-                    employee_ids.add(emp_id)
-                except (ValueError, IndexError):
-                    continue
-        return len(employee_ids)
+        """Return the number of employees with captured face samples."""
+        from app.face.services import dataset_statistics
+
+        return dataset_statistics()["profiles"]
 
     @staticmethod
     def statistics(current_user):

@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
 from app.extensions import db
+from app.utils import utcnow
 
 
 class AuditLog(db.Model):
@@ -21,7 +21,7 @@ class AuditLog(db.Model):
 
     created_at = db.Column(
         db.DateTime,
-        default=lambda: datetime.now(timezone.utc)
+        default=utcnow
     )
 
     def __repr__(self):

@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
 from flask_login import UserMixin
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
+from app.utils import utcnow
 
 
 class Admin(UserMixin, db.Model):
@@ -18,7 +18,7 @@ class Admin(UserMixin, db.Model):
 
     role = db.Column(db.String(20), default="admin")
 
-    _is_active = db.Column("is_active", db.Boolean, default=True)
+    is_active = db.Column(db.Boolean, default=True)
 
     failed_login_attempts = db.Column(db.Integer, default=0)
 
@@ -26,15 +26,16 @@ class Admin(UserMixin, db.Model):
 
     last_login = db.Column(db.DateTime)
 
-    created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(
+        db.DateTime,
+        default=utcnow,
+        onupdate=utcnow,
+    )
 
     @property
-    def is_active(self):
-        return self._is_active
-
-    @is_active.setter
-    def is_active(self, value):
-        self._is_active = value
+    def full_name(self):
+        return self.username
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)

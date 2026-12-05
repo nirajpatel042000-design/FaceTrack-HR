@@ -31,6 +31,17 @@ instance/uploads/
 
 # Test cache
 tests/__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Backups
+backups/
+
+# Packaging artefacts
+*.egg-info/
+build/
+dist/
 
 # Logs
 *.log

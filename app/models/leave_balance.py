@@ -1,14 +1,12 @@
-from datetime import datetime
-
 from app.extensions import db
+from app.utils import utcnow
 
 
 class LeaveBalance(db.Model):
     """Persistent leave balance for each employee.
 
-    Faster than computing dynamically from leave_requests every time.
-    Used by LeaveBalanceService for lookups and updated when leave
-    requests are approved/cancelled.
+    The current UI derives balances dynamically from leave requests, but this
+    model is kept for deployments that need historical, per-year balances.
     """
 
     __tablename__ = "leave_balances"
@@ -17,70 +15,43 @@ class LeaveBalance(db.Model):
         db.UniqueConstraint(
             "employee_id",
             "leave_type",
-            name="uq_employee_leave_type"
+            "year",
+            name="uq_employee_leave_type_year",
         ),
     )
 
-    id = db.Column(
-        db.Integer,
-        primary_key=True
-    )
+    id = db.Column(db.Integer, primary_key=True)
 
     employee_id = db.Column(
         db.Integer,
-        db.ForeignKey("employees.id"),
+        db.ForeignKey("employees.id", ondelete="CASCADE"),
         nullable=False,
-        index=True
+        index=True,
     )
 
-    leave_type = db.Column(
-        db.String(50),
-        nullable=False
-    )
+    leave_type = db.Column(db.String(50), nullable=False)
 
-    total_days = db.Column(
-        db.Integer,
-        nullable=False,
-        default=0
-    )
+    total_days = db.Column(db.Integer, nullable=False, default=0)
 
-    used_days = db.Column(
-        db.Integer,
-        nullable=False,
-        default=0
-    )
+    used_days = db.Column(db.Integer, nullable=False, default=0)
 
-    remaining_days = db.Column(
-        db.Integer,
-        nullable=False,
-        default=0
-    )
+    remaining_days = db.Column(db.Integer, nullable=False, default=0)
 
-    year = db.Column(
-        db.Integer,
-        nullable=False,
-        default=lambda: datetime.utcnow().year
-    )
+    year = db.Column(db.Integer, nullable=False, default=lambda: utcnow().year)
 
     updated_at = db.Column(
         db.DateTime,
-        default=datetime.utcnow,
-        onupdate=datetime.utcnow
+        default=utcnow,
+        onupdate=utcnow,
     )
 
     employee = db.relationship(
         "Employee",
-        backref=db.backref(
-            "leave_balances",
-            lazy="dynamic"
-        )
+        backref=db.backref("leave_balances", lazy="dynamic"),
     )
 
     def __repr__(self):
         return (
-            f"<LeaveBalance "
-            f"emp={self.employee_id} "
-            f"{self.leave_type} "
+            f"<LeaveBalance emp={self.employee_id} {self.leave_type} "
             f"{self.remaining_days}/{self.total_days}>"
         )
-

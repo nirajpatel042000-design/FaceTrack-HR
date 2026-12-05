@@ -1,206 +1,250 @@
-from datetime import date, datetime, time
+"""Attendance business logic shared by manual and face-recognition flows."""
+
+from datetime import date, datetime
 
 from flask import current_app
 from sqlalchemy.orm import joinedload
 
+from app.config import LATE_AFTER
 from app.extensions import db
-from app.models import Attendance, Employee
-from app.models.constants import AttendanceStatus
+from app.models import Attendance, Employee, Leave
+from app.models.constants import AttendanceStatus, LeaveStatus
+from app.utils import utcnow
 
 
 class AttendanceService:
-    """Centralised attendance business logic shared by manual and face routes."""
+    """Centralised attendance operations for routes and CLI commands."""
 
     @staticmethod
     def get_today_record(employee_id):
-        """Return today's attendance record for an employee, or None."""
         return Attendance.query.filter_by(
             employee_id=employee_id,
-            attendance_date=date.today()
+            attendance_date=date.today(),
         ).first()
 
     @staticmethod
-    def _validate_employee_state(employee_id):
-        """Validate that the employee is active and has face data registered.
-
-        Returns (employee, None) on success, or (None, error_dict) on failure.
-        """
+    def _validate_employee_state(employee_id, require_face=False):
+        """Return ``(employee, error)`` for an attendance operation."""
         employee = db.session.get(Employee, employee_id)
-        if not employee:
+        if employee is None:
             return None, {
                 "success": False,
                 "record": None,
                 "message": "Employee not found.",
-                "category": "danger"
+                "category": "danger",
             }
         if not employee.is_active:
             return None, {
                 "success": False,
                 "record": None,
-                "message": "Account is deactivated. Contact admin.",
-                "category": "danger"
+                "message": "Account is deactivated. Contact an administrator.",
+                "category": "danger",
             }
-        if not employee.face_data_path:
+        if require_face and not employee.face_data_path:
             return None, {
                 "success": False,
                 "record": None,
-                "message": "Face not registered. Please capture face data first.",
-                "category": "warning"
+                "message": "Face not registered. Capture face data first.",
+                "category": "warning",
             }
         return employee, None
 
     @staticmethod
-    def check_in(employee_id, method="Manual"):
-        """Perform a check-in for the given employee.
+    def check_in(employee_id, method="Manual", require_face=False):
+        """Check an employee in for today.
 
-        Validates employee state (active + face data) before allowing check-in.
-
-        Returns a dict with:
-            success (bool)
-            record (Attendance or None)
-            message (str)
-            category (str) — flash category
+        Manual check-in (admin dashboard) does not require a face profile.
+        Face-recognition check-in passes ``require_face=True``.
         """
         try:
-            # Validate employee state first
-            _, error = AttendanceService._validate_employee_state(employee_id)
+            _, error = AttendanceService._validate_employee_state(
+                employee_id, require_face=require_face
+            )
             if error:
                 return error
 
             today = date.today()
-
             existing = Attendance.query.filter_by(
                 employee_id=employee_id,
-                attendance_date=today
+                attendance_date=today,
             ).first()
 
-            if existing:
+            if existing is not None:
+                if existing.check_in is not None:
+                    return {
+                        "success": False,
+                        "record": existing,
+                        "message": "Already checked in today.",
+                        "category": "warning",
+                    }
+
+                # An absent placeholder was created by the nightly job.
+                existing.check_in = utcnow()
+                existing.status = (
+                    AttendanceStatus.LATE
+                    if existing.check_in.time() > LATE_AFTER
+                    else AttendanceStatus.PRESENT
+                )
+                existing.attendance_method = method
+                db.session.commit()
                 return {
-                    "success": False,
+                    "success": True,
                     "record": existing,
-                    "message": "Already checked in today.",
-                    "category": "warning"
+                    "message": "Check-in successful.",
+                    "category": "success",
                 }
 
-            attendance.check_out = datetime.now()
-            status = AttendanceStatus.LATE if now.time() > time(9, 15) else AttendanceStatus.PRESENT
+            now = utcnow()
+            status = (
+                AttendanceStatus.LATE
+                if now.time() > LATE_AFTER
+                else AttendanceStatus.PRESENT
+            )
 
             attendance = Attendance(
                 employee_id=employee_id,
                 attendance_date=today,
                 check_in=now,
                 status=status,
-                attendance_method=method
+                attendance_method=method,
             )
-
             db.session.add(attendance)
             db.session.commit()
 
             return {
                 "success": True,
                 "record": attendance,
-                "message": "Check-In successful.",
-                "category": "success"
+                "message": "Check-in successful.",
+                "category": "success",
             }
 
-        except Exception as e:
+        except Exception as exc:  # pragma: no cover - defensive logging
             db.session.rollback()
-            current_app.logger.error(f"Check-in error for emp {employee_id}: {e}")
+            current_app.logger.exception(
+                "Check-in error for employee %s", employee_id
+            )
             return {
                 "success": False,
                 "record": None,
-                "message": f"Check-In failed: {e}",
-                "category": "danger"
+                "message": f"Check-in failed: {exc}",
+                "category": "danger",
             }
 
     @staticmethod
-    def check_out(employee_id):
-        """Perform a check-out for the given employee.
-
-        Validates employee state (active + face data) before allowing check-out.
-
-        Returns a dict with:
-            success (bool)
-            record (Attendance or None)
-            message (str)
-            category (str) — flash category
-        """
+    def check_out(employee_id, require_face=False):
+        """Check an employee out and calculate working hours."""
         try:
-            # Validate employee state first
-            _, error = AttendanceService._validate_employee_state(employee_id)
+            _, error = AttendanceService._validate_employee_state(
+                employee_id, require_face=require_face
+            )
             if error:
                 return error
 
-            today = date.today()
+            attendance = AttendanceService.get_today_record(employee_id)
 
-            attendance = Attendance.query.filter_by(
-                employee_id=employee_id,
-                attendance_date=today
-            ).first()
-
-            if attendance is None:
+            if attendance is None or attendance.check_in is None:
                 return {
                     "success": False,
-                    "record": None,
-                    "message": "Check-In first before checking out.",
-                    "category": "danger"
+                    "record": attendance,
+                    "message": "Check in first before checking out.",
+                    "category": "danger",
                 }
 
-            if attendance.check_out:
+            if attendance.check_out is not None:
                 return {
                     "success": False,
                     "record": attendance,
                     "message": "Already checked out today.",
-                    "category": "warning"
+                    "category": "warning",
                 }
 
-            if attendance.check_in is None:
-                return {
-                    "success": False,
-                    "record": attendance,
-                    "message": "Invalid attendance record (no check-in time).",
-                    "category": "danger"
-                }
-
-            attendance.check_out = datetime.now(timezone.utc)
-            duration = (
-                attendance.check_out - attendance.check_in
-            ).total_seconds() / 3600
-            attendance.working_hours = round(duration, 2)
-
+            now = utcnow()
+            attendance.check_out = now
+            attendance.working_hours = round(
+                (now - attendance.check_in).total_seconds() / 3600, 2
+            )
             db.session.commit()
 
             return {
                 "success": True,
                 "record": attendance,
-                "message": "Check-Out successful.",
-                "category": "success"
+                "message": (
+                    f"Check-out successful ({attendance.working_hours:.2f} hrs)."
+                ),
+                "category": "success",
             }
 
-        except Exception as e:
+        except Exception as exc:  # pragma: no cover - defensive logging
             db.session.rollback()
-            current_app.logger.error(f"Check-out error for emp {employee_id}: {e}")
+            current_app.logger.exception(
+                "Check-out error for employee %s", employee_id
+            )
             return {
                 "success": False,
                 "record": None,
-                "message": f"Check-Out failed: {e}",
-                "category": "danger"
+                "message": f"Check-out failed: {exc}",
+                "category": "danger",
             }
 
     @staticmethod
+    def mark_absent_employees(on_date=None):
+        """Create absent records for active employees without attendance.
+
+        Employees with an approved leave request covering the date are marked
+        ``On Leave`` instead of ``Absent``.
+        """
+        target_date = on_date or date.today()
+        active_employees = Employee.query.filter_by(is_active=True).all()
+        existing_ids = {
+            row.employee_id
+            for row in Attendance.query.filter_by(
+                attendance_date=target_date
+            ).all()
+        }
+
+        approved_leave_ids = {
+            row.employee_id
+            for row in Leave.query.filter(
+                Leave.status == LeaveStatus.APPROVED,
+                Leave.start_date <= target_date,
+                Leave.end_date >= target_date,
+            ).all()
+        }
+
+        created = 0
+        for employee in active_employees:
+            if employee.id in existing_ids:
+                continue
+            status = (
+                AttendanceStatus.LEAVE
+                if employee.id in approved_leave_ids
+                else AttendanceStatus.ABSENT
+            )
+            db.session.add(
+                Attendance(
+                    employee_id=employee.id,
+                    attendance_date=target_date,
+                    status=status,
+                    attendance_method="Manual",
+                )
+            )
+            created += 1
+
+        if created:
+            db.session.commit()
+        return created
+
+    @staticmethod
     def get_attendance_with_relations(query):
-        """Apply joinedload to avoid N+1 queries on attendance lists."""
         return query.options(
             joinedload(Attendance.employee).joinedload(Employee.department)
         )
 
     @staticmethod
     def validate_date(date_str, field_name="Date"):
-        """Validate a date string. Returns (date_obj, error_message)."""
         if not date_str:
             return None, None
         try:
             return datetime.strptime(date_str, "%Y-%m-%d").date(), None
         except (ValueError, TypeError):
             return None, f"Invalid {field_name} format. Use YYYY-MM-DD."
-

@@ -1,33 +1,47 @@
-alembic==1.18.5
-bcrypt==5.0.0
-blinker==1.9.0
-click==8.4.2
-colorama==0.4.6
-dnspython==2.8.0
-email-validator==2.3.0
-et_xmlfile==2.0.0
-Flask==3.1.3
-Flask-Login==0.6.3
-Flask-Migrate==4.1.0
-Flask-SQLAlchemy==3.1.1
-Flask-WTF==1.3.0
-greenlet==3.5.3
-idna==3.18
-itsdangerous==2.2.0
-Jinja2==3.1.6
-Mako==1.3.12
-MarkupSafe==3.0.3
-numpy==2.5.1
-opencv-python==5.0.0.93
-openpyxl==3.1.5
-pandas==3.0.3
-PyMySQL==1.2.0
-reportlab==5.0.0
-python-dateutil==2.9.0.post0
-python-dotenv==1.2.2
-six==1.17.0
-SQLAlchemy==2.0.51
-typing_extensions==4.16.0
-tzdata==2026.3
-Werkzeug==3.1.8
-WTForms==3.2.2
+# ---------------------------------------------------------------------------
+# FaceTrack-HR runtime dependencies
+#
+# Install in two steps:
+#
+#   pip install -r requirements.txt
+#   pip install face-recognition --no-deps
+#
+# The second step is required because ``face-recognition`` declares a hard
+# dependency on the source-only ``dlib`` package.  On Windows we install the
+# prebuilt ``dlib-bin`` wheel instead, which provides the same ``dlib`` module
+# without CMake or Visual C++ build tools.  Every other runtime dependency of
+# ``face-recognition`` is listed below, so ``--no-deps`` is safe.
+# ---------------------------------------------------------------------------
+
+# Core web framework
+Flask>=3.0,<4.0
+Flask-Login>=0.6,<0.7
+Flask-Migrate>=4.0,<5.0
+Flask-SQLAlchemy>=3.1,<4.0
+Flask-WTF>=1.2,<2.0
+SQLAlchemy>=2.0,<3.0
+alembic>=1.13,<2.0
+WTForms>=3.1,<4.0
+
+# Configuration and validation
+python-dotenv>=1.0,<2.0
+email-validator>=2.1,<3.0
+
+# Database drivers (MySQL 8 in production, SQLite fallback for development)
+PyMySQL>=1.1,<2.0
+cryptography>=42.0
+
+# Face recognition and imaging
+# face-recognition-models still imports the deprecated pkg_resources API.
+setuptools<81
+face-recognition-models>=0.3.0,<0.4
+Click>=8.0,<9.0
+opencv-python>=4.6,<5.0
+numpy>=1.24,<3.0
+Pillow>=10.0,<14.0
+dlib-bin>=20.0.1 ; sys_platform == "win32"
+dlib>=19.24 ; sys_platform != "win32"
+
+# Reporting and exports
+openpyxl>=3.1,<4.0
+reportlab>=4.0,<6.0

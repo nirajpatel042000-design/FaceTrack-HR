@@ -6,144 +6,123 @@
 {% block content %}
 <div class="container-fluid">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
         <div>
             <h2><i class="bi bi-speedometer2"></i> Dashboard</h2>
             <p class="text-muted mb-0">Overview of system activity</p>
         </div>
+
+        {% if current_user.role == "admin" %}
+            <a href="{{ url_for('attendance.employees') }}" class="btn btn-outline-primary">
+                <i class="bi bi-calendar-check"></i> Daily Attendance
+            </a>
+        {% else %}
+            <a href="{{ url_for('face.recognize') }}" class="btn btn-outline-success">
+                <i class="bi bi-person-bounding-box"></i> Face Check-in
+            </a>
+        {% endif %}
     </div>
 
     {% if current_user.role != "admin" %}
 
         <!-- EMPLOYEE DASHBOARD -->
 
-        <div class="row g-4">
+        <div class="row g-4 mb-4">
 
-    <!-- Attendance Chart -->
-    <div class="col-lg-8">
-
-        <div class="card dashboard-card h-100">
-
-            <div class="card-header bg-white border-0">
-
-                <div class="d-flex justify-content-between align-items-center">
-
-                    <h5 class="mb-0">
-
-                        <i class="bi bi-graph-up-arrow text-primary"></i>
-
-                        Attendance Trend (Last 30 Days)
-
-                    </h5>
-
-                    <span class="badge bg-success">
-
-                        Live
-
-                    </span>
-
-                </div>
-
-            </div>
-
-            <div class="card-body">
-
-                <canvas id="attendanceChart"
-                        height="110"
-                        data-attendance='{{ attendance_chart|tojson }}'>
-                </canvas>
-
-            </div>
-
-        </div>
-
-    </div>
-
-    <!-- Quick Actions -->
-
-    <div class="col-lg-4">
-
-        <div class="card dashboard-card h-100">
-
-            <div class="card-header bg-white border-0">
-
-                <h5 class="mb-0">
-
-                    <i class="bi bi-lightning-charge-fill text-warning"></i>
-
-                    Quick Actions
-
-                </h5>
-
-            </div>
-
-            <div class="card-body">
-
-                <div class="d-grid gap-3">
-
-                    <a href="{{ url_for('employee.list_employee') }}"
-                       class="btn btn-outline-primary">
-
-                        <i class="bi bi-people-fill me-2"></i>
-
-                        Employees
-
-                    </a>
-
-                    <a href="{{ url_for('attendance.employees') }}"
-                       class="btn btn-outline-success">
-
-                        <i class="bi bi-calendar-check me-2"></i>
-
-                        Daily Attendance
-
-                    </a>
-
-                    <a href="{{ url_for('face.index') }}"
-                       class="btn btn-outline-warning">
-
-                        <i class="bi bi-camera-fill me-2"></i>
-
-                        Face Recognition
-
-                    </a>
-
-                    <a href="{{ url_for('leave.list_leave') }}"
-                       class="btn btn-outline-danger">
-
-                        <i class="bi bi-calendar-event me-2"></i>
-
-                        Leave Management
-
-                    </a>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-</div>
-
-        <div class="row g-4">
-            <div class="col-md-6">
-                <div class="card shadow-sm border-0 bg-primary text-white">
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 bg-primary text-white h-100">
                     <div class="card-body">
                         <h6><i class="bi bi-calendar-check"></i> Today's Status</h6>
                         <h2>{{ current_attendance.status if current_attendance else 'Not Checked In' }}</h2>
+                        <small>
+                            {% if current_attendance and current_attendance.check_in %}
+                                In: {{ current_attendance.check_in.strftime('%H:%M') }}
+                            {% endif %}
+                            {% if current_attendance and current_attendance.check_out %}
+                                &bull; Out: {{ current_attendance.check_out.strftime('%H:%M') }}
+                            {% endif %}
+                        </small>
                     </div>
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="card shadow-sm border-0 bg-warning text-white">
+
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 bg-warning text-white h-100">
                     <div class="card-body">
-                        <h6><i class="bi bi-calendar-x"></i> Pending Leave Requests</h6>
+                        <h6><i class="bi bi-hourglass-split"></i> Pending Leave Requests</h6>
                         <h2>{{ pending_leave }}</h2>
+                        <small>Awaiting approval</small>
                     </div>
                 </div>
             </div>
+
+            <div class="col-md-4">
+                <div class="card shadow-sm border-0 bg-success text-white h-100">
+                    <div class="card-body">
+                        <h6><i class="bi bi-person-video3"></i> Face Profile</h6>
+                        <h2>
+                            {% if current_user.face_data_path %}
+                                Registered
+                            {% else %}
+                                Not Registered
+                            {% endif %}
+                        </h2>
+                        <small>Managed by an administrator</small>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-lg-8">
+                <div class="card dashboard-card h-100">
+                    <div class="card-header bg-white border-0">
+                        <h5 class="mb-0">
+                            <i class="bi bi-calendar3 text-primary"></i> My Attendance
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">
+                            Use clock-in/out on the attendance page, or scan your face
+                            for automatic attendance.
+                        </p>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-primary">
+                                <i class="bi bi-clock-history"></i> Attendance
+                            </a>
+                            <a href="{{ url_for('leave.create_leave') }}" class="btn btn-outline-primary">
+                                <i class="bi bi-plus-circle"></i> Apply for Leave
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card dashboard-card h-100">
+                    <div class="card-header bg-white border-0">
+                        <h5 class="mb-0">
+                            <i class="bi bi-lightning-charge-fill text-warning"></i> Quick Actions
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-3">
+                            <a href="{{ url_for('attendance.list_attendance') }}" class="btn btn-outline-primary">
+                                <i class="bi bi-clock-history me-2"></i> Check In / Out
+                            </a>
+                            <a href="{{ url_for('leave.list_leave') }}" class="btn btn-outline-danger">
+                                <i class="bi bi-calendar-event me-2"></i> My Leave Requests
+                            </a>
+                            <a href="{{ url_for('face.recognize') }}" class="btn btn-outline-success">
+                                <i class="bi bi-person-bounding-box me-2"></i> Face Check-in
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
     {% else %}
@@ -152,189 +131,149 @@
 
         <div class="row g-4 mb-4">
 
-    <div class="col-xl-3 col-md-6">
-        <div class="card dashboard-card border-start border-primary border-4">
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-
-                        <small class="text-muted">
-                            Total Employees
-                        </small>
-
-                        <h2 class="counter mt-2"
-                            data-target="{{ total_employees }}">
-                            0
-                        </h2>
-
+            <div class="col-xl-3 col-md-6">
+                <div class="card dashboard-card border-start border-primary border-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <small class="text-muted">Total Employees</small>
+                                <h2 class="counter mt-2" data-target="{{ total_employees }}">0</h2>
+                            </div>
+                            <i class="bi bi-people-fill display-5 text-primary"></i>
+                        </div>
                     </div>
-
-                    <i class="bi bi-people-fill display-5 text-primary"></i>
-
                 </div>
-
             </div>
-        </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6">
-        <div class="card dashboard-card border-start border-success border-4">
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-
-                        <small class="text-muted">
-                            Present Today
-                        </small>
-
-                        <h2 class="counter mt-2"
-                            data-target="{{ present_today }}">
-                            0
-                        </h2>
-
+            <div class="col-xl-3 col-md-6">
+                <div class="card dashboard-card border-start border-success border-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <small class="text-muted">Present Today</small>
+                                <h2 class="counter mt-2" data-target="{{ present_today }}">0</h2>
+                            </div>
+                            <i class="bi bi-check-circle-fill display-5 text-success"></i>
+                        </div>
                     </div>
-
-                    <i class="bi bi-check-circle-fill display-5 text-success"></i>
-
                 </div>
-
             </div>
-        </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6">
-        <div class="card dashboard-card border-start border-warning border-4">
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-
-                        <small class="text-muted">
-                            Late Today
-                        </small>
-
-                        <h2 class="counter mt-2"
-                            data-target="{{ late_today }}">
-                            0
-                        </h2>
-
+            <div class="col-xl-3 col-md-6">
+                <div class="card dashboard-card border-start border-warning border-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <small class="text-muted">Late Today</small>
+                                <h2 class="counter mt-2" data-target="{{ late_today }}">0</h2>
+                            </div>
+                            <i class="bi bi-clock-history display-5 text-warning"></i>
+                        </div>
                     </div>
-
-                    <i class="bi bi-clock-history display-5 text-warning"></i>
-
                 </div>
-
             </div>
-        </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6">
-        <div class="card dashboard-card border-start border-danger border-4">
-            <div class="card-body">
-
-                <div class="d-flex justify-content-between">
-
-                    <div>
-
-                        <small class="text-muted">
-                            Absent Today
-                        </small>
-
-                        <h2 class="counter mt-2"
-                            data-target="{{ absent_today }}">
-                            0
-                        </h2>
-
+            <div class="col-xl-3 col-md-6">
+                <div class="card dashboard-card border-start border-danger border-4">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <small class="text-muted">Absent Today</small>
+                                <h2 class="counter mt-2" data-target="{{ absent_today }}">0</h2>
+                            </div>
+                            <i class="bi bi-x-circle-fill display-5 text-danger"></i>
+                        </div>
                     </div>
-
-                    <i class="bi bi-x-circle-fill display-5 text-danger"></i>
-
                 </div>
-
             </div>
+
         </div>
-    </div>
 
-</div>
+        <div class="row g-4 mb-4">
 
-<div class="row g-4 mb-4">
-
-    <div class="col-xl-3 col-md-6">
-        <div class="card dashboard-card">
-            <div class="card-body">
-
-                <small class="text-muted">
-                    Currently Working
-                </small>
-
-                <h2 class="counter mt-2"
-                    data-target="{{ currently_working }}">
-                    0
-                </h2>
-
+            <div class="col-xl-3 col-md-6">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <small class="text-muted">Currently Working</small>
+                        <h2 class="counter mt-2" data-target="{{ currently_working }}">0</h2>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6">
-        <div class="card dashboard-card">
-            <div class="card-body">
-
-                <small class="text-muted">
-                    Checked Out
-                </small>
-
-                <h2 class="counter mt-2"
-                    data-target="{{ checked_out_today }}">
-                    0
-                </h2>
-
+            <div class="col-xl-3 col-md-6">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <small class="text-muted">Checked Out</small>
+                        <h2 class="counter mt-2" data-target="{{ checked_out_today }}">0</h2>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6">
-        <div class="card dashboard-card">
-            <div class="card-body">
-
-                <small class="text-muted">
-                    Pending Leaves
-                </small>
-
-                <h2 class="counter mt-2"
-                    data-target="{{ pending_leave }}">
-                    0
-                </h2>
-
+            <div class="col-xl-3 col-md-6">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <small class="text-muted">Pending Leaves</small>
+                        <h2 class="counter mt-2" data-target="{{ pending_leave }}">0</h2>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
 
-    <div class="col-xl-3 col-md-6">
-        <div class="card dashboard-card">
-            <div class="card-body">
-
-                <small class="text-muted">
-                    Face Profiles
-                </small>
-
-                <h2 class="counter mt-2"
-                    data-target="{{ face_profiles }}">
-                    0
-                </h2>
-
+            <div class="col-xl-3 col-md-6">
+                <div class="card dashboard-card">
+                    <div class="card-body">
+                        <small class="text-muted">Face Profiles</small>
+                        <h2 class="counter mt-2" data-target="{{ face_profiles }}">0</h2>
+                    </div>
+                </div>
             </div>
-        </div>
-    </div>
 
-</div>
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-lg-8">
+                <div class="card dashboard-card h-100">
+                    <div class="card-header bg-white border-0">
+                        <h5 class="mb-0">
+                            <i class="bi bi-graph-up-arrow text-primary"></i>
+                            Attendance Trend (Last 30 Days)
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="attendanceChart" height="110" data-attendance='{{ attendance_chart|tojson }}'></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card dashboard-card h-100">
+                    <div class="card-header bg-white border-0">
+                        <h5 class="mb-0">
+                            <i class="bi bi-lightning-charge-fill text-warning"></i> Quick Actions
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-3">
+                            <a href="{{ url_for('employee.list_employee') }}" class="btn btn-outline-primary">
+                                <i class="bi bi-people-fill me-2"></i> Employees
+                            </a>
+                            <a href="{{ url_for('attendance.employees') }}" class="btn btn-outline-success">
+                                <i class="bi bi-calendar-check me-2"></i> Daily Attendance
+                            </a>
+                            <a href="{{ url_for('face.index') }}" class="btn btn-outline-warning">
+                                <i class="bi bi-camera-fill me-2"></i> Face Recognition
+                            </a>
+                            <a href="{{ url_for('leave.list_leave') }}" class="btn btn-outline-danger">
+                                <i class="bi bi-calendar-event me-2"></i> Leave Requests
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
 
     {% endif %}
+
 </div>
 {% endblock %}
-

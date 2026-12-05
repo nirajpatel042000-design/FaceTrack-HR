@@ -1,9 +1,8 @@
-from datetime import datetime, timezone
-
 from flask_login import UserMixin
-from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from app.extensions import db
+from app.utils import utcnow
 
 
 class Employee(UserMixin, db.Model):
@@ -105,8 +104,7 @@ class Employee(UserMixin, db.Model):
         nullable=True
     )
 
-    _is_active = db.Column(
-        "is_active",
+    is_active = db.Column(
         db.Boolean,
         default=True
     )
@@ -121,15 +119,20 @@ class Employee(UserMixin, db.Model):
         nullable=True
     )
 
+    last_login = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
     created_at = db.Column(
         db.DateTime,
-        default=lambda: datetime.now(timezone.utc)
+        default=utcnow
     )
 
     updated_at = db.Column(
         db.DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc)
+        default=utcnow,
+        onupdate=utcnow
     )
 
     # -----------------------------
@@ -155,16 +158,13 @@ class Employee(UserMixin, db.Model):
     # -----------------------------
 
     @property
-    def is_active(self):
-        return self._is_active
-
-    @is_active.setter
-    def is_active(self, value):
-        self._is_active = value
-
-    @property
     def role(self):
         return "employee"
+
+    @property
+    def username(self):
+        """Employees log in with their employee code; expose it for templates."""
+        return self.employee_code
 
     def get_id(self):
         return f"employee:{self.id}"

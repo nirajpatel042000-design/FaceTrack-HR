@@ -3,11 +3,7 @@ import re
 
 from werkzeug.utils import secure_filename
 
-from flask import current_app
-
-from app.extensions import db
 from app.models import Employee
-
 
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png"}
 
@@ -21,23 +17,19 @@ PASSWORD_REGEX = re.compile(
 
 
 def generate_employee_code():
-    """Generate a unique employee code by counting existing records safely."""
-    try:
-        total = Employee.query.with_entities(
-            Employee.id
-        ).count()
-    except Exception:
-        total = 0
+    """Generate the next sequential employee code without a COUNT race."""
+    last = Employee.query.order_by(Employee.id.desc()).first()
+    next_number = (last.id if last else 0) + 1
 
-    return f"EMP{total + 1:06d}"
+    while True:
+        code = f"EMP{next_number:06d}"
+        if Employee.query.filter_by(employee_code=code).first() is None:
+            return code
+        next_number += 1
 
 
 def validate_password_strength(password):
-    """Validate password meets security requirements.
-
-    Returns:
-        tuple: (is_valid: bool, error_message: str or None)
-    """
+    """Validate a password against the application security policy."""
     if not password or len(password) < PASSWORD_MIN_LENGTH:
         return False, (
             f"Password must be at least {PASSWORD_MIN_LENGTH} characters long."
@@ -59,7 +51,7 @@ def validate_password_strength(password):
 
 
 def allowed_file(filename):
-    """Check if uploaded file has an allowed extension."""
+    """Return ``True`` when the upload has an allowed extension."""
     if not filename or "." not in filename:
         return False
     ext = filename.rsplit(".", 1)[1].lower()
@@ -67,34 +59,24 @@ def allowed_file(filename):
 
 
 def validate_upload(file_storage):
-    """Validate an uploaded file for type and size.
-
-    Returns:
-        tuple: (is_valid: bool, error_message: str or None, filename: str or None)
-    """
+    """Validate an uploaded image for type and size."""
     if file_storage is None or file_storage.filename == "":
         return False, "No file selected.", None
 
     if not allowed_file(file_storage.filename):
         return (
             False,
-            f"File type not allowed. Allowed types: {', '.join(ALLOWED_EXTENSIONS)}",
-            None
+            f"File type not allowed. Allowed types: {', '.join(sorted(ALLOWED_EXTENSIONS))}",
+            None,
         )
 
-    # Check file size by seeking to end
     file_storage.seek(0, os.SEEK_END)
     file_size = file_storage.tell()
     file_storage.seek(0)
 
     if file_size > MAX_FILE_SIZE:
         max_mb = MAX_FILE_SIZE / (1024 * 1024)
-        return (
-            False,
-            f"File too large. Maximum size: {max_mb:.0f} MB.",
-            None
-        )
+        return False, f"File too large. Maximum size: {max_mb:.0f} MB.", None
 
     filename = secure_filename(file_storage.filename)
     return True, None, filename
-

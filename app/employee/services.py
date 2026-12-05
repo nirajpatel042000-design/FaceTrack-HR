@@ -1,64 +1,72 @@
 from flask import current_app
+from sqlalchemy.exc import IntegrityError
 
+from app.config import DEFAULT_EMPLOYEE_PASSWORD
 from app.extensions import db
 from app.models import Employee
-from app.employee.utils import (
-    generate_employee_code,
-    validate_password_strength
-)
+from app.employee.utils import generate_employee_code
 
 
 class EmployeeService:
-
     @staticmethod
     def validate_password(password):
-        """Validate password against security policy."""
+        from app.employee.utils import validate_password_strength
+
         return validate_password_strength(password)
 
     @staticmethod
+    def _email_in_use(email, exclude_id=None):
+        query = Employee.query.filter(Employee.email == email)
+        if exclude_id is not None:
+            query = query.filter(Employee.id != exclude_id)
+        return query.first() is not None
+
+    @staticmethod
     def create_employee(form):
-        """Create a new employee with transaction handling."""
+        """Create a new employee and return ``(employee, error)``."""
+        if EmployeeService._email_in_use(form.email.data):
+            return None, "An employee with this email already exists."
 
         try:
             employee = Employee(
                 employee_code=generate_employee_code(),
-                first_name=form.first_name.data,
-                last_name=form.last_name.data,
-                email=form.email.data,
+                first_name=form.first_name.data.strip(),
+                last_name=form.last_name.data.strip(),
+                email=form.email.data.strip().lower(),
                 phone=form.phone.data,
                 gender=form.gender.data,
                 designation=form.designation.data,
                 joining_date=form.joining_date.data,
-                department_id=form.department_id.data or None
+                department_id=form.department_id.data or None,
             )
-
-            # Enforce strong default password
-            employee.set_password("Employee@123")
+            employee.set_password(DEFAULT_EMPLOYEE_PASSWORD)
 
             db.session.add(employee)
             db.session.commit()
 
             current_app.logger.info(
-                f"Employee created: {employee.employee_code} ({employee.email})"
+                "Employee created: %s (%s)", employee.employee_code, employee.email
             )
-
             return employee, None
 
-        except Exception as e:
+        except IntegrityError:
             db.session.rollback()
-            current_app.logger.error(
-                f"Failed to create employee: {str(e)}"
-            )
-            return None, str(e)
+            return None, "An employee with this email or code already exists."
+        except Exception as exc:  # pragma: no cover - defensive logging
+            db.session.rollback()
+            current_app.logger.exception("Failed to create employee")
+            return None, str(exc)
 
     @staticmethod
     def update_employee(employee, form):
-        """Update an existing employee with transaction handling."""
+        """Update an existing employee and return ``(success, error)``."""
+        if EmployeeService._email_in_use(form.email.data, exclude_id=employee.id):
+            return False, "An employee with this email already exists."
 
         try:
-            employee.first_name = form.first_name.data
-            employee.last_name = form.last_name.data
-            employee.email = form.email.data
+            employee.first_name = form.first_name.data.strip()
+            employee.last_name = form.last_name.data.strip()
+            employee.email = form.email.data.strip().lower()
             employee.phone = form.phone.data
             employee.gender = form.gender.data
             employee.designation = form.designation.data
@@ -66,38 +74,55 @@ class EmployeeService:
             employee.department_id = form.department_id.data or None
 
             db.session.commit()
-
             current_app.logger.info(
-                f"Employee updated: {employee.employee_code} ({employee.email})"
+                "Employee updated: %s (%s)", employee.employee_code, employee.email
             )
-
             return True, None
 
-        except Exception as e:
+        except IntegrityError:
             db.session.rollback()
-            current_app.logger.error(
-                f"Failed to update employee {employee.id}: {str(e)}"
+            return False, "An employee with this email already exists."
+        except Exception as exc:  # pragma: no cover - defensive logging
+            db.session.rollback()
+            current_app.logger.exception(
+                "Failed to update employee %s", employee.id
             )
-            return False, str(e)
+            return False, str(exc)
 
     @staticmethod
     def delete_employee(employee):
-        """Soft-delete an employee by deactivating instead of hard delete."""
-
+        """Soft-delete an employee by deactivating the account."""
         try:
             employee.is_active = False
             db.session.commit()
-
             current_app.logger.info(
-                f"Employee deactivated: {employee.employee_code} ({employee.email})"
+                "Employee deactivated: %s (%s)",
+                employee.employee_code,
+                employee.email,
             )
-
             return True, None
-
-        except Exception as e:
+        except Exception as exc:  # pragma: no cover - defensive logging
             db.session.rollback()
-            current_app.logger.error(
-                f"Failed to deactivate employee {employee.id}: {str(e)}"
+            current_app.logger.exception(
+                "Failed to deactivate employee %s", employee.id
             )
-            return False, str(e)
+            return False, str(exc)
 
+    @staticmethod
+    def activate_employee(employee):
+        """Reactivate a previously deactivated employee."""
+        try:
+            employee.is_active = True
+            employee.failed_login_attempts = 0
+            employee.locked_until = None
+            db.session.commit()
+            current_app.logger.info(
+                "Employee reactivated: %s", employee.employee_code
+            )
+            return True, None
+        except Exception as exc:  # pragma: no cover - defensive logging
+            db.session.rollback()
+            current_app.logger.exception(
+                "Failed to reactivate employee %s", employee.id
+            )
+            return False, str(exc)

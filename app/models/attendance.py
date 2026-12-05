@@ -1,6 +1,5 @@
-from datetime import datetime, timezone
-
 from app.extensions import db
+from app.utils import utcnow
 
 
 class Attendance(db.Model):
@@ -79,13 +78,13 @@ class Attendance(db.Model):
 
     created_at = db.Column(
         db.DateTime,
-        default=lambda: datetime.now(timezone.utc)
+        default=utcnow
     )
 
     updated_at = db.Column(
         db.DateTime,
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc)
+        default=utcnow,
+        onupdate=utcnow
     )
 
     employee = db.relationship(
